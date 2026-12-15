@@ -1,0 +1,304 @@
+{
+  "entities": {
+    "FamilyProfile": {
+      "title": "FamilyProfile",
+      "description": "Child learning preferences, voice selection, habit streak, and earned stars for an authenticated parent account.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "childName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "childAge": {
+          "type": "integer"
+        },
+        "interests": {
+          "type": "array",
+          "description": "Up to 8 interest keywords such as Cars, Haryanvi Beats, Cricket."
+        },
+        "bedtimeGoal": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "preferredVoice": {
+          "type": "string",
+          "enum": ["Kore", "Puck", "Fenrir", "Zephyr"]
+        },
+        "starsEarned": {
+          "type": "integer"
+        },
+        "streakDays": {
+          "type": "integer"
+        },
+        "lastActiveDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "childName",
+        "childAge",
+        "interests",
+        "bedtimeGoal",
+        "preferredVoice",
+        "starsEarned",
+        "streakDays",
+        "lastActiveDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavedStory": {
+      "title": "SavedStory",
+      "description": "A custom AI-generated or saved bedtime story with 4 interactive read-along scenes, vocabulary words, and a choice mission.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "subtitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "habitFocus": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "interest": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "moralSummary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "rhythmTempo": {
+          "type": "string",
+          "enum": ["upbeat", "bouncy", "calm"]
+        },
+        "artworkKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bedtimePledge": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "scenes": {
+          "type": "array",
+          "description": "1 to 6 scene objects containing sceneTitle, narration, soundCue, parentTalkPrompt."
+        },
+        "smartWords": {
+          "type": "array",
+          "description": "Up to 8 vocabulary objects."
+        },
+        "choiceMission": {
+          "type": "object",
+          "description": "End-of-story interactive choice question and options."
+        },
+        "isFavorite": {
+          "type": "boolean"
+        },
+        "completedCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "subtitle",
+        "habitFocus",
+        "interest",
+        "moralSummary",
+        "rhythmTempo",
+        "artworkKey",
+        "bedtimePledge",
+        "scenes",
+        "smartWords",
+        "choiceMission",
+        "isFavorite",
+        "completedCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HabitLog": {
+      "title": "HabitLog",
+      "description": "Daily bedtime habit checklist for a specific YYYY-MM-DD date.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dateKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "brushedTeeth": {
+          "type": "boolean"
+        },
+        "packedBag": {
+          "type": "boolean"
+        },
+        "putAwayToys": {
+          "type": "boolean"
+        },
+        "spokePolitely": {
+          "type": "boolean"
+        },
+        "bedtimeStoryDone": {
+          "type": "boolean"
+        },
+        "starsAwarded": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "dateKey",
+        "brushedTeeth",
+        "packedBag",
+        "putAwayToys",
+        "spokePolitely",
+        "bedtimeStoryDone",
+        "starsAwarded",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CuratedReel": {
+      "title": "CuratedReel",
+      "description": "Parent-vetted YouTube learning short or video with a structured learning goal and talk-back prompt.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "youtubeId": {
+          "type": "string",
+          "minLength": 11,
+          "maxLength": 11,
+          "pattern": "^[a-zA-Z0-9_\\-]{11}$"
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "learningGoal": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "talkPrompt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "durationLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "youtubeId",
+        "category",
+        "learningGoal",
+        "talkPrompt",
+        "durationLabel",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/families/{userId}": {
+      "schema": { "$ref": "#/entities/FamilyProfile" },
+      "description": "Private family profile and child learning configuration owned by the authenticated user."
+    },
+    "/families/{userId}/stories/{storyId}": {
+      "schema": { "$ref": "#/entities/SavedStory" },
+      "description": "Custom generated bedtime stories saved under the parent's family document."
+    },
+    "/families/{userId}/habitLogs/{dateId}": {
+      "schema": { "$ref": "#/entities/HabitLog" },
+      "description": "Daily bedtime habit completion logs keyed by YYYY-MM-DD."
+    },
+    "/families/{userId}/curatedReels/{reelId}": {
+      "schema": { "$ref": "#/entities/CuratedReel" },
+      "description": "Parent-curated YouTube learning shorts embedded safely inside the app."
+    }
+  }
+}

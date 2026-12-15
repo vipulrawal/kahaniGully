@@ -1,0 +1,6 @@
+{
+  "name": "KahaniGully",
+  "description": "Audio-visual bedtime stories, interactive read-along reels, and daily habit builders crafted for curious kids and Indian families.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,271 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function hasParentFamily(userId) {
+      return exists(/databases/$(database)/documents/families/$(userId)) &&
+        get(/databases/$(database)/documents/families/$(userId)).data.ownerId == request.auth.uid;
+    }
+
+    // --- Validation Blueprints (Pillar 2 & Pillar 5) ---
+    function isValidFamily(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'childName', 'childAge', 'interests', 'bedtimeGoal',
+          'preferredVoice', 'starsEarned', 'streakDays', 'lastActiveDate',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'childName', 'childAge', 'interests', 'bedtimeGoal',
+          'preferredVoice', 'starsEarned', 'streakDays', 'lastActiveDate',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId && isValidId(data.ownerId) &&
+        data.childName is string && data.childName.size() >= 1 && data.childName.size() <= 40 &&
+        data.childAge is int && data.childAge >= 2 && data.childAge <= 14 &&
+        data.interests is list && data.interests.size() <= 8 &&
+        (data.interests.size() == 0 || (data.interests[0] is string && data.interests[0].size() <= 40)) &&
+        data.bedtimeGoal is string && data.bedtimeGoal.size() >= 1 && data.bedtimeGoal.size() <= 20 &&
+        data.preferredVoice in ['Kore', 'Puck', 'Fenrir', 'Zephyr'] &&
+        data.starsEarned is int && data.starsEarned >= 0 && data.starsEarned <= 100000 &&
+        data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 3650 &&
+        data.lastActiveDate is string && data.lastActiveDate.size() <= 20 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStory(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'subtitle', 'habitFocus', 'interest',
+          'moralSummary', 'rhythmTempo', 'artworkKey', 'bedtimePledge',
+          'scenes', 'smartWords', 'choiceMission', 'isFavorite',
+          'completedCount', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'title', 'subtitle', 'habitFocus', 'interest',
+          'moralSummary', 'rhythmTempo', 'artworkKey', 'bedtimePledge',
+          'scenes', 'smartWords', 'choiceMission', 'isFavorite',
+          'completedCount', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId && isValidId(data.ownerId) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.subtitle is string && data.subtitle.size() >= 1 && data.subtitle.size() <= 200 &&
+        data.habitFocus is string && data.habitFocus.size() >= 1 && data.habitFocus.size() <= 80 &&
+        data.interest is string && data.interest.size() >= 1 && data.interest.size() <= 80 &&
+        data.moralSummary is string && data.moralSummary.size() >= 1 && data.moralSummary.size() <= 300 &&
+        data.rhythmTempo in ['upbeat', 'bouncy', 'calm'] &&
+        data.artworkKey is string && data.artworkKey.size() >= 1 && data.artworkKey.size() <= 60 && data.artworkKey.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.bedtimePledge is string && data.bedtimePledge.size() >= 1 && data.bedtimePledge.size() <= 240 &&
+        data.scenes is list && data.scenes.size() >= 1 && data.scenes.size() <= 6 && data.scenes[0] is map &&
+        data.smartWords is list && data.smartWords.size() <= 8 && (data.smartWords.size() == 0 || data.smartWords[0] is map) &&
+        data.choiceMission is map &&
+        data.isFavorite is bool &&
+        data.completedCount is int && data.completedCount >= 0 && data.completedCount <= 1000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidHabitLog(data, userId, dateId) {
+      return data.keys().hasAll([
+          'ownerId', 'dateKey', 'brushedTeeth', 'packedBag',
+          'putAwayToys', 'spokePolitely', 'bedtimeStoryDone',
+          'starsAwarded', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'dateKey', 'brushedTeeth', 'packedBag',
+          'putAwayToys', 'spokePolitely', 'bedtimeStoryDone',
+          'starsAwarded', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId && isValidId(data.ownerId) &&
+        data.dateKey is string && data.dateKey.size() == 10 && data.dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') && data.dateKey == dateId &&
+        data.brushedTeeth is bool &&
+        data.packedBag is bool &&
+        data.putAwayToys is bool &&
+        data.spokePolitely is bool &&
+        data.bedtimeStoryDone is bool &&
+        data.starsAwarded is int && data.starsAwarded >= 0 && data.starsAwarded <= 50 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCuratedReel(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'youtubeId', 'category',
+          'learningGoal', 'talkPrompt', 'durationLabel',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'title', 'youtubeId', 'category',
+          'learningGoal', 'talkPrompt', 'durationLabel',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId && isValidId(data.ownerId) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.youtubeId is string && data.youtubeId.size() == 11 && data.youtubeId.matches('^[a-zA-Z0-9_\\-]{11}$') &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+        data.learningGoal is string && data.learningGoal.size() >= 1 && data.learningGoal.size() <= 200 &&
+        data.talkPrompt is string && data.talkPrompt.size() >= 1 && data.talkPrompt.size() <= 240 &&
+        data.durationLabel is string && data.durationLabel.size() >= 1 && data.durationLabel.size() <= 20 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Collection: /families/{userId} ---
+    match /families/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId) && (resource == null || existing().ownerId == request.auth.uid);
+      allow list: if false;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidFamily(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidFamily(incoming(), userId) &&
+        existing().ownerId == request.auth.uid &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Action 1: Update child profile preferences
+          incoming().diff(existing()).affectedKeys().hasOnly(['childName', 'childAge', 'interests', 'bedtimeGoal', 'preferredVoice', 'updatedAt']) ||
+          // Action 2: Award stars and update bedtime streak
+          incoming().diff(existing()).affectedKeys().hasOnly(['starsEarned', 'streakDays', 'lastActiveDate', 'updatedAt'])
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+
+      // --- Subcollection: /families/{userId}/stories/{storyId} ---
+      match /stories/{storyId} {
+        allow get: if isValidId(userId) && isValidId(storyId) && isOwner(userId) && (resource == null || existing().ownerId == request.auth.uid) && hasParentFamily(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid && hasParentFamily(userId);
+
+        allow create: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(storyId) &&
+          isOwner(userId) &&
+          isValidStory(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasParentFamily(userId);
+
+        allow update: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(storyId) &&
+          isOwner(userId) &&
+          isValidStory(incoming(), userId) &&
+          existing().ownerId == request.auth.uid &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          hasParentFamily(userId) && (
+            // Action 1: Toggle favorite bookmark
+            incoming().diff(existing()).affectedKeys().hasOnly(['isFavorite', 'updatedAt']) ||
+            // Action 2: Increment story completion count
+            incoming().diff(existing()).affectedKeys().hasOnly(['completedCount', 'updatedAt'])
+          );
+
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(storyId) && isOwner(userId) && existing().ownerId == request.auth.uid && hasParentFamily(userId);
+      }
+
+      // --- Subcollection: /families/{userId}/habitLogs/{dateId} ---
+      match /habitLogs/{dateId} {
+        allow get: if isValidId(userId) && isValidId(dateId) && isOwner(userId) && (resource == null || existing().ownerId == request.auth.uid) && hasParentFamily(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid && hasParentFamily(userId);
+
+        allow create: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(dateId) &&
+          isOwner(userId) &&
+          isValidHabitLog(incoming(), userId, dateId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasParentFamily(userId);
+
+        allow update: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(dateId) &&
+          isOwner(userId) &&
+          isValidHabitLog(incoming(), userId, dateId) &&
+          existing().ownerId == request.auth.uid &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().dateKey == existing().dateKey &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          hasParentFamily(userId) && (
+            // Action: Update today's habit checkboxes and stars
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'brushedTeeth', 'packedBag', 'putAwayToys', 'spokePolitely',
+              'bedtimeStoryDone', 'starsAwarded', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(dateId) && isOwner(userId) && existing().ownerId == request.auth.uid && hasParentFamily(userId);
+      }
+
+      // --- Subcollection: /families/{userId}/curatedReels/{reelId} ---
+      match /curatedReels/{reelId} {
+        allow get: if isValidId(userId) && isValidId(reelId) && isOwner(userId) && (resource == null || existing().ownerId == request.auth.uid) && hasParentFamily(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid && hasParentFamily(userId);
+
+        allow create: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(reelId) &&
+          isOwner(userId) &&
+          isValidCuratedReel(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasParentFamily(userId);
+
+        allow update: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(reelId) &&
+          isOwner(userId) &&
+          isValidCuratedReel(incoming(), userId) &&
+          existing().ownerId == request.auth.uid &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          hasParentFamily(userId) && (
+            // Action: Edit reel metadata or learning prompt
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'category', 'learningGoal', 'talkPrompt', 'durationLabel', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(reelId) && isOwner(userId) && existing().ownerId == request.auth.uid && hasParentFamily(userId);
+      }
+    }
+  }
+}
