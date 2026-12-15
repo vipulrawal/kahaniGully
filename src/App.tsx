@@ -156,6 +156,17 @@ function KahaniGullyApp() {
       await signInWithPopup(auth, googleProvider);
       showToast("Signed in! Your family stories and habit stars are synced.");
     } catch (err) {
+      const code = typeof err === "object" && err && "code" in err ? String((err as { code?: unknown }).code) : "";
+      if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+        return;
+      }
+      if (code === "auth/unauthorized-domain") {
+        const host = typeof window !== "undefined" ? window.location.hostname : "this domain";
+        setAuthNotice(
+          `Google Sign-In is not enabled for "${host}" yet. Add "${host}" under Firebase Console → Authentication → Settings → Authorized domains (takes 10 seconds).`
+        );
+        return;
+      }
       const msg = err instanceof Error ? err.message : "Could not complete sign in.";
       setAuthNotice(msg);
     }
