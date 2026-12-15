@@ -24,9 +24,13 @@ export function StoryImage({ artworkKey, title, animate = false, className = "" 
     );
   }
 
+  const resolvedSrc = art.src.startsWith("/")
+    ? `${import.meta.env.BASE_URL}${art.src.slice(1)}`
+    : art.src;
+
   return (
     <img
-      src={art.src}
+      src={resolvedSrc}
       alt={art.alt}
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}

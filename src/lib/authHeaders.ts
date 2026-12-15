@@ -30,6 +30,8 @@ export async function checkAiOwnerAccess(): Promise<boolean> {
       },
     });
     if (!response.ok) return false;
+    const contentType = response.headers.get("content-type") || "";
+    if (!contentType.includes("application/json")) return false;
     const data = (await response.json()) as { allowed?: boolean };
     return data.allowed === true;
   } catch {
