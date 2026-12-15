@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { BookOpen, Loader2, Play, Sparkles } from "lucide-react";
+import { BookOpen, Loader2, Lock, Play, Sparkles } from "lucide-react";
 import { HABIT_PRESETS, INTEREST_PRESETS, STORY_STYLE_PRESETS } from "../data/seedContent";
+import { getAuthHeaders } from "../lib/authHeaders";
 import { soundEngine } from "../lib/soundEngine";
 import type { FamilyProfile, StoryItem } from "../types/story";
 import { StoryImage } from "./StoryImage";
@@ -8,6 +9,8 @@ import { StoryImage } from "./StoryImage";
 interface StoryStudioViewProps {
   profile: FamilyProfile;
   isSignedIn: boolean;
+  canUseAi: boolean;
+  onSignIn: () => void;
   onStoryCreated: (story: Omit<StoryItem, "id">) => Promise<StoryItem>;
   onPlayAsReel: (story: StoryItem) => void;
   onOpenReadAlong: (story: StoryItem) => void;
@@ -16,6 +19,8 @@ interface StoryStudioViewProps {
 export function StoryStudioView({
   profile,
   isSignedIn,
+  canUseAi,
+  onSignIn,
   onStoryCreated,
   onPlayAsReel,
   onOpenReadAlong,
@@ -39,10 +44,16 @@ export function StoryStudioView({
 
     const effectiveInterest = customInterest.trim() || interest;
 
+    if (!canUseAi) {
+      setError("AI Story Studio is reserved for the app owner to protect personal AI limits.");
+      return;
+    }
+
     try {
+      const headers = await getAuthHeaders();
       const response = await fetch("/api/stories/generate", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({
           childName: childName.trim() || profile.childName,
           childAge,
@@ -83,6 +94,33 @@ export function StoryStudioView({
           Turn tonight&apos;s exact parenting moment — like brushing teeth, patience, or speaking politely — into a custom 4-scene audio-visual story starring your child.
         </p>
       </div>
+
+      {!canUseAi && (
+        <div className="p-4 sm:p-5 rounded-2xl bg-amber-50/90 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-800/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <Lock className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
+            <div className="space-y-0.5">
+              <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                {isSignedIn ? "Owner-Only AI Studio" : "Sign In as Family Owner to Generate AI Stories"}
+              </p>
+              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                {isSignedIn
+                  ? "New AI story generation is locked to the app owner to protect personal API quota. You can still enjoy all bedtime stories, karaoke Read-Along, Safe Shorts, Daily Habits, and Trivia for free!"
+                  : "AI generation is protected so only the app owner's account can spend Gemini tokens. Sign in with the owner Google account to create custom stories."}
+              </p>
+            </div>
+          </div>
+          {!isSignedIn && (
+            <button
+              type="button"
+              onClick={onSignIn}
+              className="min-h-[42px] px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+            >
+              Sign In as Owner
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Form Column (7 cols) */}
@@ -239,13 +277,18 @@ export function StoryStudioView({
             </p>
             <button
               type="submit"
-              disabled={isGenerating}
-              className="min-h-[48px] px-6 py-3 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0"
+              disabled={isGenerating || !canUseAi}
+              className="min-h-[48px] px-6 py-3 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0"
             >
               {isGenerating ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
                   Writing tonight&apos;s story...
+                </>
+              ) : !canUseAi ? (
+                <>
+                  <Lock className="w-4 h-4" />
+                  Owner-Only AI Studio
                 </>
               ) : (
                 <>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { motion } from "motion/react";
 import {
   BookOpen,
   Car,
@@ -28,6 +29,7 @@ interface ReelsFeedViewProps {
   curatedReels: CuratedVideoReel[];
   childName: string;
   preferredVoice: VoiceName;
+  canUseAi?: boolean;
   activeStoryIndex: number;
   onSelectStoryIndex: (index: number) => void;
   onOpenReadAlong: (story: StoryItem) => void;
@@ -41,6 +43,7 @@ export function ReelsFeedView({
   curatedReels,
   childName,
   preferredVoice,
+  canUseAi = false,
   activeStoryIndex,
   onSelectStoryIndex,
   onOpenReadAlong,
@@ -87,6 +90,7 @@ export function ReelsFeedView({
   const narrator = useNarrator({
     voiceName: preferredVoice,
     playbackRate: 1.0,
+    allowAiVoice: canUseAi,
     onSceneEnd: handleSceneEnd,
   });
 
@@ -176,10 +180,14 @@ export function ReelsFeedView({
     if (!currentStory) return;
     setSelectedChoiceIdx(optionIdx);
     const chosen = currentStory.choiceMission.options[optionIdx];
-    soundEngine.playCue(chosen?.isBestChoice ? "chime" : "horn");
-    if (chosen?.isBestChoice && !storyRewarded[currentStory.id]) {
-      setStoryRewarded((prev) => ({ ...prev, [currentStory.id]: true }));
-      onCompleteStory(currentStory, 2);
+    if (chosen?.isBestChoice) {
+      soundEngine.playCorrectFanfare();
+      if (!storyRewarded[currentStory.id]) {
+        setStoryRewarded((prev) => ({ ...prev, [currentStory.id]: true }));
+        onCompleteStory(currentStory, 2);
+      }
+    } else {
+      soundEngine.playTryAgainBoop();
     }
   };
 
@@ -477,14 +485,16 @@ export function ReelsFeedView({
                   >
                     {autoPlayNext ? "Auto-Next On" : "Auto-Next Off"}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => narrator.setUseBrowserVoice(!narrator.useBrowserVoice)}
-                    className="px-3 py-2 min-h-[40px] text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-1.5 whitespace-nowrap shrink-0"
-                  >
-                    {narrator.useBrowserVoice ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
-                    {narrator.useBrowserVoice ? "Device Voice" : `AI Narrator (${preferredVoice})`}
-                  </button>
+                  {canUseAi && (
+                    <button
+                      type="button"
+                      onClick={() => narrator.setUseBrowserVoice(!narrator.useBrowserVoice)}
+                      className="px-3 py-2 min-h-[40px] text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                    >
+                      {narrator.useBrowserVoice ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+                      {narrator.useBrowserVoice ? "Device Voice" : `AI Narrator (${preferredVoice})`}
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -568,10 +578,15 @@ export function ReelsFeedView({
                   Smart Choice Mission
                 </h3>
                 {storyRewarded[currentStory.id] && (
-                  <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
+                  <motion.span
+                    initial={{ scale: 0.7, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ type: "spring", stiffness: 420, damping: 16 }}
+                    className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1"
+                  >
                     <Star className="w-3.5 h-3.5 fill-current" />
                     +2 Habit Stars Earned
-                  </span>
+                  </motion.span>
                 )}
               </div>
 

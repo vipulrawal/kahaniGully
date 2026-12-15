@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { getAuthHeaders } from "../lib/authHeaders";
 import { soundEngine } from "../lib/soundEngine";
 import type { VoiceName } from "../types/story";
 
 interface UseNarratorOptions {
   voiceName: VoiceName;
   playbackRate?: number;
+  allowAiVoice?: boolean;
   onSceneEnd?: () => void;
 }
 
@@ -12,13 +14,19 @@ interface UseNarratorOptions {
 const SILENT_WAV_DATA_URI =
   "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
 
-export function useNarrator({ voiceName, playbackRate = 1.0, onSceneEnd }: UseNarratorOptions) {
+export function useNarrator({
+  voiceName,
+  playbackRate = 1.0,
+  allowAiVoice = false,
+  onSceneEnd,
+}: UseNarratorOptions) {
   const [isLoading, setIsLoading] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [activeWordIndex, setActiveWordIndex] = useState<number>(-1);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [useBrowserVoice, setUseBrowserVoice] = useState(false);
+  const effectiveBrowserVoice = !allowAiVoice || useBrowserVoice;
 
   const clipUrlCacheRef = useRef<Map<string, string>>(new Map());
   const inFlightUrlRef = useRef<Map<string, Promise<string>>>(new Map());
@@ -132,9 +140,10 @@ export function useNarrator({ voiceName, playbackRate = 1.0, onSceneEnd }: UseNa
       if (existing) return existing;
 
       const promise = (async () => {
+        const headers = await getAuthHeaders();
         const response = await fetch("/api/tts", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers,
           body: JSON.stringify({
             text: cleanText,
             voiceName,
@@ -237,7 +246,7 @@ export function useNarrator({ voiceName, playbackRate = 1.0, onSceneEnd }: UseNa
       }
       wordTimelineRef.current = cumulative;
 
-      if (useBrowserVoice) {
+      if (effectiveBrowserVoice) {
         if (audioElRef.current) audioElRef.current.pause();
         speakWithBrowser(cleanText, sessionId);
         return;
@@ -294,7 +303,7 @@ export function useNarrator({ voiceName, playbackRate = 1.0, onSceneEnd }: UseNa
         setError(msg);
       }
     },
-    [fetchClipUrl, playbackRate, speakWithBrowser, stopRaf, useBrowserVoice, voiceName]
+    [effectiveBrowserVoice, fetchClipUrl, playbackRate, speakWithBrowser, stopRaf, voiceName]
   );
 
   const speakWord = useCallback((word: string) => {
@@ -321,7 +330,7 @@ export function useNarrator({ voiceName, playbackRate = 1.0, onSceneEnd }: UseNa
     isPlaying,
     activeWordIndex,
     error,
-    useBrowserVoice,
+    useBrowserVoice: effectiveBrowserVoice,
     setUseBrowserVoice,
     speak,
     speakWord,

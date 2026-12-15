@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B1633" />
+      <stop offset="100%" stop-color="#1E335C" />
+    </linearGradient>
+    <linearGradient id="moon" x1="26" y1="18" x2="56" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE68A" />
+      <stop offset="100%" stop-color="#F59E0B" />
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#sky)" />
+  <path d="M46 22C34 25 27 36 30 48C33 59 45 66 56 62C47 61 40 53 40 43C40 34 43 27 46 22Z" fill="url(#moon)" />
+  <circle cx="88" cy="28" r="3.5" fill="#FBBF24" />
+  <circle cx="102" cy="44" r="2.5" fill="#FDE68A" />
+  <circle cx="72" cy="40" r="2.2" fill="#F59E0B" />
+  <path d="M12 106C38 92 84 94 116 106V128H12V106Z" fill="#B46A34" />
+  <rect x="26" y="64" width="76" height="30" rx="8" fill="#E54D2E" stroke="#111827" stroke-width="3" />
+  <rect x="34" y="54" width="44" height="16" rx="5" fill="#E54D2E" stroke="#111827" stroke-width="3" />
+  <rect x="40" y="58" width="14" height="10" rx="2" fill="#3B5578" />
+  <rect x="58" y="58" width="16" height="10" rx="2" fill="#3B5578" />
+  <circle cx="96" cy="79" r="4" fill="#FDE68A" />
+  <circle cx="42" cy="94" r="10" fill="#1E293B" stroke="#0F172A" stroke-width="3" />
+  <circle cx="42" cy="94" r="4" fill="#CBD5E1" />
+  <circle cx="86" cy="94" r="10" fill="#1E293B" stroke="#0F172A" stroke-width="3" />
+  <circle cx="86" cy="94" r="4" fill="#CBD5E1" />
+</svg>

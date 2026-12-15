@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { BookOpen, Check, Play, Plus, Save, Star, Trash2, Video } from "lucide-react";
+import { motion } from "motion/react";
 import { extractYouTubeId } from "../services/familyStore";
 import { soundEngine } from "../lib/soundEngine";
 import type { CuratedVideoReel, DailyHabits, FamilyProfile, StoryItem, VoiceName } from "../types/story";
@@ -149,9 +150,15 @@ export function ParentHubView({
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="rounded-2xl bg-white dark:bg-[#131B31] border border-slate-200 dark:border-slate-800 p-4 space-y-1">
           <p className="text-xs text-slate-500 dark:text-slate-400">Habit Stars Earned</p>
-          <p className="text-2xl font-display font-extrabold font-mono tabular-nums text-amber-600 dark:text-amber-400">
+          <motion.p
+            key={profile.starsEarned}
+            initial={{ scale: 1.25 }}
+            animate={{ scale: 1 }}
+            transition={{ type: "spring", stiffness: 420, damping: 16 }}
+            className="text-2xl font-display font-extrabold font-mono tabular-nums text-amber-600 dark:text-amber-400 inline-block origin-left"
+          >
             {profile.starsEarned}
-          </p>
+          </motion.p>
         </div>
         <div className="rounded-2xl bg-white dark:bg-[#131B31] border border-slate-200 dark:border-slate-800 p-4 space-y-1">
           <p className="text-xs text-slate-500 dark:text-slate-400">Bedtime Streak</p>
@@ -207,7 +214,9 @@ export function ParentHubView({
                     className="w-full text-left px-5 py-4 min-h-[64px] flex items-center justify-between gap-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
                   >
                     <div className="flex items-center gap-3.5 min-w-0">
-                      <span
+                      <motion.span
+                        animate={checked ? { scale: [0.75, 1.22, 1] } : { scale: 1 }}
+                        transition={{ type: "spring", stiffness: 480, damping: 18 }}
                         className={`w-7 h-7 rounded-lg flex items-center justify-center border shrink-0 transition-colors ${
                           checked
                             ? "bg-emerald-600 border-emerald-600 text-white"
@@ -215,7 +224,7 @@ export function ParentHubView({
                         }`}
                       >
                         {checked && <Check className="w-4 h-4 stroke-[3]" />}
-                      </span>
+                      </motion.span>
                       <div className="min-w-0">
                         <p
                           className={`text-sm font-semibold ${

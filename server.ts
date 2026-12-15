@@ -1,4 +1,7 @@
 import "dotenv/config";
+import crypto from "crypto";
+import fs from "fs";
+import http from "http";
 import express from "express";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -7,8 +10,167 @@ import { GoogleGenAI, ThinkingLevel, Type } from "@google/genai";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 const isProd = process.env.NODE_ENV === "production";
+
+// Load Firebase projectId from local config for strict JWT audience/issuer validation
+let FIREBASE_PROJECT_ID = "";
+try {
+  const cfgRaw = fs.readFileSync(path.resolve(__dirname, "firebase-applet-config.json"), "utf8");
+  const cfg = JSON.parse(cfgRaw) as { projectId?: string };
+  FIREBASE_PROJECT_ID = cfg.projectId || "";
+} catch {
+  FIREBASE_PROJECT_ID = process.env.FIREBASE_PROJECT_ID || "";
+}
+
+const ALLOWED_AI_OWNER_EMAILS = new Set(
+  (process.env.AI_OWNER_EMAIL || "vipulrawal@gmail.com")
+    .split(",")
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean)
+);
+
+const GOOGLE_CERTS_URL =
+  "https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com";
+
+let cachedCerts: Record<string, string> = {};
+let certsExpireAt = 0;
+
+async function getFirebasePublicCerts(forceRefresh = false): Promise<Record<string, string>> {
+  const now = Date.now();
+  if (!forceRefresh && Object.keys(cachedCerts).length > 0 && now < certsExpireAt) {
+    return cachedCerts;
+  }
+  const resp = await fetch(GOOGLE_CERTS_URL);
+  if (!resp.ok) {
+    throw new Error("Could not fetch Firebase Auth signing certificates.");
+  }
+  const data = (await resp.json()) as Record<string, string>;
+  const cacheControl = resp.headers.get("cache-control") || "";
+  const maxAgeMatch = cacheControl.match(/max-age=(\d+)/i);
+  const maxAgeSec = maxAgeMatch ? Math.max(60, Number(maxAgeMatch[1])) : 3600;
+  cachedCerts = data;
+  certsExpireAt = now + maxAgeSec * 1000;
+  return cachedCerts;
+}
+
+interface VerifiedFirebaseUser {
+  uid: string;
+  email: string;
+  emailVerified: boolean;
+}
+
+function decodeBase64UrlJson<T>(segment: string): T {
+  const jsonStr = Buffer.from(segment, "base64url").toString("utf8");
+  return JSON.parse(jsonStr) as T;
+}
+
+async function verifyFirebaseIdToken(token: string): Promise<VerifiedFirebaseUser> {
+  if (!FIREBASE_PROJECT_ID) {
+    throw new Error("Firebase project ID is not configured on the server.");
+  }
+  const parts = token.split(".");
+  if (parts.length !== 3) {
+    throw new Error("Malformed auth token.");
+  }
+  const [headerB64, payloadB64, signatureB64] = parts;
+  const header = decodeBase64UrlJson<{ alg?: string; kid?: string }>(headerB64);
+  if (header.alg !== "RS256" || !header.kid) {
+    throw new Error("Unsupported auth token algorithm.");
+  }
+
+  let certs = await getFirebasePublicCerts(false);
+  let certPem = certs[header.kid];
+  if (!certPem) {
+    certs = await getFirebasePublicCerts(true);
+    certPem = certs[header.kid];
+  }
+  if (!certPem) {
+    throw new Error("Auth signing key not recognized.");
+  }
+
+  const verifier = crypto.createVerify("RSA-SHA256");
+  verifier.update(`${headerB64}.${payloadB64}`);
+  verifier.end();
+  const signatureBuf = Buffer.from(signatureB64, "base64url");
+  if (!verifier.verify(certPem, signatureBuf)) {
+    throw new Error("Invalid auth token signature.");
+  }
+
+  const payload = decodeBase64UrlJson<{
+    aud?: string;
+    iss?: string;
+    sub?: string;
+    exp?: number;
+    iat?: number;
+    auth_time?: number;
+    email?: string;
+    email_verified?: boolean;
+  }>(payloadB64);
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  const expectedIss = `https://securetoken.google.com/${FIREBASE_PROJECT_ID}`;
+  if (payload.aud !== FIREBASE_PROJECT_ID || payload.iss !== expectedIss) {
+    throw new Error("Auth token audience or issuer mismatch.");
+  }
+  if (typeof payload.sub !== "string" || payload.sub.length === 0) {
+    throw new Error("Auth token missing subject.");
+  }
+  if (typeof payload.exp !== "number" || payload.exp <= nowSec) {
+    throw new Error("Auth token has expired.");
+  }
+  if (typeof payload.iat !== "number" || payload.iat > nowSec + 60) {
+    throw new Error("Auth token issued in the future.");
+  }
+
+  return {
+    uid: payload.sub,
+    email: typeof payload.email === "string" ? payload.email.toLowerCase() : "",
+    emailVerified: payload.email_verified === true,
+  };
+}
+
+function isAllowedAiOwner(user: VerifiedFirebaseUser): boolean {
+  return user.emailVerified && Boolean(user.email) && ALLOWED_AI_OWNER_EMAILS.has(user.email);
+}
+
+function extractBearerToken(req: express.Request): string | null {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || typeof authHeader !== "string") return null;
+  if (!authHeader.startsWith("Bearer ")) return null;
+  const token = authHeader.slice(7).trim();
+  return token.length > 0 ? token : null;
+}
+
+async function requireAiOwner(
+  req: express.Request,
+  res: express.Response,
+  next: express.NextFunction
+) {
+  const token = extractBearerToken(req);
+  if (!token) {
+    return res.status(401).json({
+      error: "Please sign in with the family owner account to use AI generation.",
+      code: "AI_OWNER_REQUIRED",
+    });
+  }
+  try {
+    const user = await verifyFirebaseIdToken(token);
+    if (!isAllowedAiOwner(user)) {
+      return res.status(403).json({
+        error:
+          "AI generation is locked to the app owner to protect personal AI limits. All built-in stories, Trivia Quiz, Safe Shorts, and free Device Voice remain open for everyone!",
+        code: "AI_OWNER_ONLY",
+      });
+    }
+    return next();
+  } catch {
+    return res.status(401).json({
+      error: "Your sign-in session could not be verified. Please sign in again.",
+      code: "INVALID_TOKEN",
+    });
+  }
+}
 
 const ai = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY,
@@ -62,6 +224,7 @@ function pickArtworkKey(interest: string, habitFocus: string): string {
 
 async function startServer() {
   const app = express();
+  app.set("trust proxy", 1);
   app.use(express.json({ limit: "1mb" }));
 
   // Health check
@@ -69,8 +232,22 @@ async function startServer() {
     res.json({ ok: true });
   });
 
-  // Generate personalized Indian bedtime story with Read-Along vocabulary & parent talk prompts
-  app.post("/api/stories/generate", async (req, res) => {
+  // Check whether the currently signed-in user is authorized for owner-only AI generation
+  app.get("/api/auth/ai-access", async (req, res) => {
+    const token = extractBearerToken(req);
+    if (!token) {
+      return res.json({ allowed: false });
+    }
+    try {
+      const user = await verifyFirebaseIdToken(token);
+      return res.json({ allowed: isAllowedAiOwner(user) });
+    } catch {
+      return res.json({ allowed: false });
+    }
+  });
+
+  // Generate personalized Indian bedtime story with Read-Along vocabulary & parent talk prompts (Owner-only)
+  app.post("/api/stories/generate", requireAiOwner, async (req, res) => {
     try {
       if (!process.env.GEMINI_API_KEY) {
         return res.status(500).json({
@@ -326,8 +503,8 @@ Requirements:
     res.end(wav);
   });
 
-  // Generate expressive bedtime audio narration via Gemini 3.8 Flash Lite TTS
-  app.post("/api/tts", async (req, res) => {
+  // Generate expressive bedtime audio narration via Gemini 3.8 Flash Lite TTS (Owner-only)
+  app.post("/api/tts", requireAiOwner, async (req, res) => {
     try {
       if (!process.env.GEMINI_API_KEY) {
         return res.status(500).json({
@@ -442,8 +619,8 @@ Requirements:
     }
   });
 
-  // Generate fresh daily trivia quiz questions mixing car facts & moral stories for kids
-  app.post("/api/quiz/generate", async (req, res) => {
+  // Generate fresh daily trivia quiz questions mixing car facts & moral stories for kids (Owner-only)
+  app.post("/api/quiz/generate", requireAiOwner, async (req, res) => {
     try {
       if (!process.env.GEMINI_API_KEY) {
         return res.status(500).json({
@@ -518,11 +695,17 @@ Rules:
     }
   });
 
+  const httpServer = http.createServer(app);
+
   // Mount Vite middleware in dev or serve built assets in production
   if (!isProd) {
     const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        allowedHosts: true,
+        ws: { server: httpServer },
+      },
       appType: "spa",
     });
     app.use(vite.middlewares);
@@ -534,7 +717,7 @@ Rules:
     });
   }
 
-  app.listen(PORT, "0.0.0.0", () => {
+  httpServer.listen(PORT, "0.0.0.0", () => {
     console.log(`KahaniGully server listening on http://0.0.0.0:${PORT}`);
   });
 }

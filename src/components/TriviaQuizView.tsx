@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { motion } from "motion/react";
 import {
   Car,
   CheckCircle2,
@@ -6,6 +7,7 @@ import {
   HeartHandshake,
   Loader2,
   RotateCcw,
+  Shuffle,
   Sparkles,
   Star,
   Trophy,
@@ -14,6 +16,7 @@ import {
 } from "lucide-react";
 import { DAILY_TRIVIA_BANK, getDailyTriviaSet, getTodayDateKey } from "../data/seedContent";
 import { useNarrator } from "../hooks/useNarrator";
+import { getAuthHeaders } from "../lib/authHeaders";
 import { soundEngine } from "../lib/soundEngine";
 import type { QuizCategory, QuizQuestion, VoiceName } from "../types/story";
 
@@ -21,6 +24,7 @@ interface TriviaQuizViewProps {
   childName: string;
   childAge: number;
   preferredVoice: VoiceName;
+  canUseAi: boolean;
   totalStars: number;
   onEarnBonusStars: (stars: number, reason: string) => void;
 }
@@ -39,11 +43,13 @@ export function TriviaQuizView({
   childName,
   childAge,
   preferredVoice,
+  canUseAi,
   totalStars,
   onEarnBonusStars,
 }: TriviaQuizViewProps) {
   const [mode, setMode] = useState<QuizMode>("daily");
   const [aiQuestions, setAiQuestions] = useState<QuizQuestion[]>([]);
+  const [shuffledQuestions, setShuffledQuestions] = useState<QuizQuestion[] | null>(null);
   const [isGeneratingAi, setIsGeneratingAi] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
 
@@ -58,15 +64,17 @@ export function TriviaQuizView({
   const narrator = useNarrator({
     voiceName: preferredVoice,
     playbackRate: 1.0,
+    allowAiVoice: canUseAi,
   });
 
   const questions = useMemo<QuizQuestion[]>(() => {
     if (mode === "ai_fresh" && aiQuestions.length > 0) return aiQuestions;
+    if (mode === "daily" && shuffledQuestions && shuffledQuestions.length > 0) return shuffledQuestions;
     if (mode === "car_facts") return DAILY_TRIVIA_BANK.filter((q) => q.category === "car_facts").slice(0, 5);
     if (mode === "moral_stories") return DAILY_TRIVIA_BANK.filter((q) => q.category === "moral_stories").slice(0, 5);
     if (mode === "desi_habits") return DAILY_TRIVIA_BANK.filter((q) => q.category === "desi_habits").slice(0, 5);
     return getDailyTriviaSet(getTodayDateKey());
-  }, [aiQuestions, mode]);
+  }, [aiQuestions, mode, shuffledQuestions]);
 
   const currentQuestion = questions[currentIdx] ?? questions[0];
 
@@ -132,14 +140,30 @@ export function TriviaQuizView({
     );
   };
 
+  const handleShuffleFreeRound = () => {
+    const pool = [...DAILY_TRIVIA_BANK];
+    for (let i = pool.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    setShuffledQuestions(pool.slice(0, 5));
+    resetRound("daily");
+    soundEngine.playCue("car_rev");
+  };
+
   const handleGenerateAiQuiz = async () => {
+    if (!canUseAi) {
+      handleShuffleFreeRound();
+      return;
+    }
     narrator.stop();
     setAiError(null);
     setIsGeneratingAi(true);
     try {
+      const headers = await getAuthHeaders();
       const response = await fetch("/api/quiz/generate", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({
           childName,
           childAge,
@@ -209,15 +233,26 @@ export function TriviaQuizView({
             ))}
           </div>
 
-          <button
-            type="button"
-            onClick={() => void handleGenerateAiQuiz()}
-            disabled={isGeneratingAi}
-            className="min-h-[42px] px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
-          >
-            {isGeneratingAi ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-            {isGeneratingAi ? "Building 5 New Qs..." : "Fresh AI Quiz"}
-          </button>
+          {canUseAi ? (
+            <button
+              type="button"
+              onClick={() => void handleGenerateAiQuiz()}
+              disabled={isGeneratingAi}
+              className="min-h-[42px] px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+            >
+              {isGeneratingAi ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+              {isGeneratingAi ? "Building 5 New Qs..." : "Fresh AI Quiz"}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleShuffleFreeRound}
+              className="min-h-[42px] px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+            >
+              <Shuffle className="w-3.5 h-3.5" />
+              Shuffle 5 Qs
+            </button>
+          )}
         </div>
       </div>
 
@@ -232,10 +267,20 @@ export function TriviaQuizView({
         {/* Left: Interactive Quiz Card (8 cols) */}
         <div className="lg:col-span-8">
           {roundComplete ? (
-            <div className="rounded-3xl bg-white dark:bg-[#131B31] border border-slate-200 dark:border-slate-800 p-6 sm:p-8 text-center space-y-6">
-              <div className="w-16 h-16 mx-auto rounded-2xl bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.92, y: 16 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              transition={{ type: "spring", stiffness: 320, damping: 22 }}
+              className="rounded-3xl bg-white dark:bg-[#131B31] border border-slate-200 dark:border-slate-800 p-6 sm:p-8 text-center space-y-6"
+            >
+              <motion.div
+                initial={{ scale: 0.5, rotate: -18 }}
+                animate={{ scale: 1, rotate: 0 }}
+                transition={{ type: "spring", stiffness: 400, damping: 15, delay: 0.08 }}
+                className="w-16 h-16 mx-auto rounded-2xl bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 flex items-center justify-center"
+              >
                 <Trophy className="w-8 h-8" />
-              </div>
+              </motion.div>
 
               <div className="space-y-2">
                 <p className="text-xs font-semibold text-amber-700 dark:text-amber-400">
@@ -281,17 +326,28 @@ export function TriviaQuizView({
                   <RotateCcw className="w-4 h-4" />
                   Play Again
                 </button>
-                <button
-                  type="button"
-                  onClick={() => void handleGenerateAiQuiz()}
-                  disabled={isGeneratingAi}
-                  className="min-h-[46px] px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold flex items-center gap-2"
-                >
-                  <Sparkles className="w-4 h-4" />
-                  Generate 5 Brand-New Questions
-                </button>
+                {canUseAi ? (
+                  <button
+                    type="button"
+                    onClick={() => void handleGenerateAiQuiz()}
+                    disabled={isGeneratingAi}
+                    className="min-h-[46px] px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold flex items-center gap-2"
+                  >
+                    <Sparkles className="w-4 h-4" />
+                    Generate 5 Brand-New Questions
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleShuffleFreeRound}
+                    className="min-h-[46px] px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold flex items-center gap-2"
+                  >
+                    <Shuffle className="w-4 h-4" />
+                    Shuffle 5 New Questions
+                  </button>
+                )}
               </div>
-            </div>
+            </motion.div>
           ) : currentQuestion ? (
             <div className="rounded-3xl bg-white dark:bg-[#131B31] border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-6">
               {/* Top Progress Bar + Category */}
@@ -389,7 +445,12 @@ export function TriviaQuizView({
 
               {/* Fun Fact Reveal + Next Button */}
               {selectedOption !== null && (
-                <div className="p-5 rounded-2xl bg-amber-50/85 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-800/60 space-y-4">
+                <motion.div
+                  initial={{ opacity: 0, y: 12, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  transition={{ type: "spring", stiffness: 360, damping: 22 }}
+                  className="p-5 rounded-2xl bg-amber-50/85 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-800/60 space-y-4"
+                >
                   <div className="space-y-1">
                     <p className="text-xs font-semibold text-amber-800 dark:text-amber-300">
                       {selectedOption === currentQuestion.correctIndex
@@ -411,7 +472,7 @@ export function TriviaQuizView({
                       <ChevronRight className="w-4 h-4" />
                     </button>
                   </div>
-                </div>
+                </motion.div>
               )}
 
               <div className={narrator.audioUrl && !narrator.useBrowserVoice ? "block" : "sr-only"}>

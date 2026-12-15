@@ -1,12 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from "firebase/auth";
 import { BookOpen, Film, Moon, ShieldCheck, Sparkles, Star, Sun, Trophy, Volume2 } from "lucide-react";
+import { motion } from "motion/react";
+import { CelebrationOverlay, type CelebrationEvent } from "./components/CelebrationOverlay";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { OfflineIndicator } from "./components/OfflineIndicator";
 import { ParentHubView } from "./components/ParentHubView";
+import { PWAInstallButton } from "./components/PWAInstallButton";
 import { ReadAlongView } from "./components/ReadAlongView";
 import { ReelsFeedView } from "./components/ReelsFeedView";
 import { StoryStudioView } from "./components/StoryStudioView";
 import { TriviaQuizView } from "./components/TriviaQuizView";
+import { checkAiOwnerAccess } from "./lib/authHeaders";
 import { soundEngine } from "./lib/soundEngine";
 import {
   createEmptyHabits,
@@ -49,6 +54,7 @@ function KahaniGullyApp() {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
+  const [canUseAi, setCanUseAi] = useState(false);
 
   // Domain state (hydrated from Firestore on login, works seamlessly in guest mode too)
   const [profile, setProfile] = useState<FamilyProfile>(DEFAULT_FAMILY_PROFILE);
@@ -58,6 +64,18 @@ function KahaniGullyApp() {
 
   const [activeStoryIndex, setActiveStoryIndex] = useState(0);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [celebration, setCelebration] = useState<CelebrationEvent | null>(null);
+
+  const triggerCelebration = useCallback(
+    (stars: number, title: string, subtitle: string, intensity: "mini" | "grand" = "mini") => {
+      const id = Date.now();
+      setCelebration({ id, stars, title, subtitle, intensity });
+      window.setTimeout(() => {
+        setCelebration((prev) => (prev?.id === id ? null : prev));
+      }, intensity === "grand" ? 3200 : 2500);
+    },
+    []
+  );
 
   const showToast = useCallback((msg: string) => {
     setToastMsg(msg);
@@ -79,6 +97,22 @@ function KahaniGullyApp() {
     });
     return unsub;
   }, []);
+
+  // Verify server-side whether signed-in user is the allowed AI owner
+  useEffect(() => {
+    if (!authReady) return;
+    if (!user) {
+      setCanUseAi(false);
+      return;
+    }
+    let cancelled = false;
+    void checkAiOwnerAccess().then((allowed) => {
+      if (!cancelled) setCanUseAi(allowed);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [authReady, user]);
 
   // Load family Firestore data once authenticated
   useEffect(() => {
@@ -168,12 +202,17 @@ function KahaniGullyApp() {
 
   const handleCompleteStory = (story: StoryItem, bonusStars = 2) => {
     void awardStars(bonusStars, true);
-    showToast(`Shabash ${profile.childName}! +${bonusStars} Habit Stars for "${story.title}"!`);
+    triggerCelebration(
+      bonusStars,
+      `Shabash, ${profile.childName}!`,
+      `Completed "${story.title}" — bedtime champion!`,
+      "grand"
+    );
   };
 
   const handleCompleteVideoReel = (reel: CuratedVideoReel) => {
     void awardStars(1, false);
-    showToast(`Great focus! +1 Star earned for "${reel.title}".`);
+    triggerCelebration(1, "Smart Learner Star!", `Finished watching "${reel.title}".`, "mini");
   };
 
   const handleStoryCreated = async (storyDraft: Omit<StoryItem, "id">): Promise<StoryItem> => {
@@ -225,6 +264,21 @@ function KahaniGullyApp() {
       starsAwarded: Math.max(0, habits.starsAwarded + delta),
     };
     setHabits(nextHabits);
+    if (nextVal) {
+      const doneCount = [
+        nextHabits.brushedTeeth,
+        nextHabits.packedBag,
+        nextHabits.putAwayToys,
+        nextHabits.spokePolitely,
+        nextHabits.bedtimeStoryDone,
+      ].filter(Boolean).length;
+      triggerCelebration(
+        1,
+        doneCount === 5 ? `All 5 Habits Done, ${profile.childName}!` : "Good Habit Star!",
+        doneCount === 5 ? "Superstar bedtime routine complete!" : `${doneCount} of 5 tonight's habits finished!`,
+        doneCount === 5 ? "grand" : "mini"
+      );
+    }
     if (user) {
       await saveDailyHabits(user.uid, nextHabits);
     }
@@ -269,6 +323,8 @@ function KahaniGullyApp() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F7F6F2] dark:bg-[#0B1020] text-slate-900 dark:text-slate-100 transition-colors">
+      <CelebrationOverlay event={celebration} />
+      <OfflineIndicator />
       {/* Strict 3-Zone Top Navigation Bar */}
       <header className="sticky top-0 z-30 h-14 sm:h-16 bg-[#F7F6F2]/90 dark:bg-[#0B1020]/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80">
         <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-8">
@@ -332,17 +388,27 @@ function KahaniGullyApp() {
           <div className="flex flex-wrap items-center gap-2 text-slate-600 dark:text-slate-300">
             <span className="font-semibold text-slate-900 dark:text-white">{profile.childName}&apos;s Corner</span>
             <span aria-hidden="true">·</span>
-            <span className="font-mono tabular-nums inline-flex items-center gap-1 text-amber-700 dark:text-amber-400 font-semibold">
+            <motion.span
+              key={profile.starsEarned}
+              initial={{ scale: 1.3 }}
+              animate={{ scale: 1 }}
+              transition={{ type: "spring", stiffness: 420, damping: 16 }}
+              className="font-mono tabular-nums inline-flex items-center gap-1 text-amber-700 dark:text-amber-400 font-semibold"
+            >
               <Star className="w-3.5 h-3.5 fill-current" />
               {profile.starsEarned} Stars
-            </span>
+            </motion.span>
             <span aria-hidden="true">·</span>
             <span className="font-mono tabular-nums">{profile.streakDays}-day bedtime streak</span>
             <span aria-hidden="true">·</span>
             <span>Bedtime {profile.bedtimeGoal}</span>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <PWAInstallButton
+              onInstalled={() => showToast("KahaniGully installed! Open it anytime from your home screen.")}
+            />
+
             <button
               type="button"
               onClick={() => {
@@ -391,6 +457,7 @@ function KahaniGullyApp() {
             curatedReels={allCuratedReels}
             childName={profile.childName}
             preferredVoice={profile.preferredVoice}
+            canUseAi={canUseAi}
             activeStoryIndex={activeStoryIndex}
             onSelectStoryIndex={setActiveStoryIndex}
             onOpenReadAlong={(story) => {
@@ -409,6 +476,7 @@ function KahaniGullyApp() {
             activeStory={activeStory}
             childName={profile.childName}
             preferredVoice={profile.preferredVoice}
+            canUseAi={canUseAi}
             onSelectStory={selectStoryByObj}
             onChangeVoice={handleChangeVoice}
             onCompleteStory={handleCompleteStory}
@@ -420,10 +488,16 @@ function KahaniGullyApp() {
             childName={profile.childName}
             childAge={profile.childAge}
             preferredVoice={profile.preferredVoice}
+            canUseAi={canUseAi}
             totalStars={profile.starsEarned}
             onEarnBonusStars={(stars, reason) => {
               void awardStars(stars, false);
-              showToast(reason);
+              triggerCelebration(
+                stars,
+                stars >= 2 ? `Turbo Champion, ${profile.childName}!` : "Spot On!",
+                reason,
+                stars >= 2 ? "grand" : "mini"
+              );
             }}
           />
         )}
@@ -432,6 +506,8 @@ function KahaniGullyApp() {
           <StoryStudioView
             profile={profile}
             isSignedIn={Boolean(user)}
+            canUseAi={canUseAi}
+            onSignIn={() => void handleSignIn()}
             onStoryCreated={handleStoryCreated}
             onPlayAsReel={(story) => {
               selectStoryByObj(story);

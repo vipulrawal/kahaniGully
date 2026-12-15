@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { motion } from "motion/react";
 import {
   CheckCircle2,
   ChevronLeft,
@@ -22,6 +23,7 @@ interface ReadAlongViewProps {
   activeStory: StoryItem;
   childName: string;
   preferredVoice: VoiceName;
+  canUseAi?: boolean;
   onSelectStory: (story: StoryItem) => void;
   onChangeVoice: (voice: VoiceName) => void;
   onCompleteStory: (story: StoryItem, bonusStars?: number) => void;
@@ -45,6 +47,7 @@ export function ReadAlongView({
   activeStory,
   childName,
   preferredVoice,
+  canUseAi = false,
   onSelectStory,
   onChangeVoice,
   onCompleteStory,
@@ -70,6 +73,7 @@ export function ReadAlongView({
   const narrator = useNarrator({
     voiceName: preferredVoice,
     playbackRate,
+    allowAiVoice: canUseAi,
     onSceneEnd: () => {
       if (sceneIdx < activeStory.scenes.length - 1) {
         setShouldAutoSpeakPage(true);
@@ -388,12 +392,15 @@ export function ReadAlongView({
                   <ChevronRight className="w-4 h-4" />
                 </button>
               ) : (
-                <button
+                <motion.button
                   type="button"
+                  whileTap={{ scale: 0.95 }}
+                  animate={pledgeDone ? { scale: [1, 1.12, 1] } : undefined}
+                  transition={{ type: "spring", stiffness: 420, damping: 16 }}
                   onClick={() => {
                     if (!pledgeDone) {
                       setPledgeDone(true);
-                      soundEngine.playCue("chime");
+                      soundEngine.playCorrectFanfare();
                       onCompleteStory(activeStory, 3);
                     }
                   }}
@@ -405,19 +412,24 @@ export function ReadAlongView({
                 >
                   {pledgeDone ? <CheckCircle2 className="w-4 h-4" /> : <Star className="w-4 h-4 fill-current" />}
                   {pledgeDone ? "Bedtime Pledge Done!" : "Finish & Earn +3 Stars"}
-                </button>
+                </motion.button>
               )}
             </div>
 
             {sceneIdx === activeStory.scenes.length - 1 && (
-              <div className="p-4 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/35 border border-indigo-200/70 dark:border-indigo-800/50 space-y-1">
+              <motion.div
+                initial={{ opacity: 0, y: 12, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ type: "spring", stiffness: 320, damping: 24 }}
+                className="p-4 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/35 border border-indigo-200/70 dark:border-indigo-800/50 space-y-1"
+              >
                 <p className="text-xs font-semibold text-indigo-800 dark:text-indigo-300">
                   Say Tonight&apos;s Bedtime Pledge Aloud Together
                 </p>
                 <p className="text-sm font-semibold text-slate-900 dark:text-white">
                   &ldquo;{activeStory.bedtimePledge}&rdquo;
                 </p>
-              </div>
+              </motion.div>
             )}
           </div>
         </div>
