@@ -181,8 +181,8 @@ const ai = new GoogleGenAI({
   },
 });
 
-// Dedicated v1beta client for Gemini 3.8 TTS (speechConfig / speechMetadata)
-const ttsAi = new GoogleGenAI({
+// Dedicated v1beta client for Gemini 3.8 TTS (speech_config / speech_metadata)
+const audioAi = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY,
   apiVersion: "v1beta",
   httpOptions: {
@@ -191,6 +191,71 @@ const ttsAi = new GoogleGenAI({
     },
   },
 });
+
+interface StorySpeechSegment {
+  speaker: "Narrator" | "Hero";
+  text: string;
+}
+
+/**
+ * Turns plain scene narration into a lively, human audio performance:
+ * - Inserts gentle breathing pauses (<breath>) and subtle excitement cues (<laugh>/<gasp>)
+ *   without altering visible story words.
+ * - Splits quoted character speech ("...") into a distinct Hero speaker track when not a sleepy lullaby.
+ */
+function buildExpressiveStoryScript(rawText: string, mood: "exciting" | "calm"): {
+  segments: StorySpeechSegment[];
+  isMultiSpeaker: boolean;
+} {
+  const clean = rawText.replace(/\s+/g, " ").trim();
+  const addProsody = (segmentText: string, isHeroLine: boolean): string => {
+    let out = segmentText
+      .replace(/—/g, "... ")
+      .replace(/\.\s+/g, ". <breath> ")
+      .replace(/\?\s+/g, "? <breath> ");
+
+    if (mood === "calm") {
+      out = out.replace(/!\s+/g, "... <breath> ");
+      return out;
+    }
+
+    if (isHeroLine) {
+      out = `<gasp> ${out}`;
+    }
+    out = out.replace(/!\s+/g, "! <breath> ");
+    if (/shabash|wah|hurray|haha|giggle/i.test(out)) {
+      out = `${out} <laugh>`;
+    }
+    return out;
+  };
+
+  if (mood === "calm") {
+    return {
+      segments: [{ speaker: "Narrator", text: addProsody(clean, false) }],
+      isMultiSpeaker: false,
+    };
+  }
+
+  // Split quoted dialogue so characters like Sheru Bhai / Papa pop with a distinct playful voice
+  const parts = clean.split(/("[^"]{4,180}")/g).map((p) => p.trim()).filter(Boolean);
+  const segments: StorySpeechSegment[] = [];
+  for (const part of parts) {
+    const isQuote = part.startsWith('"') && part.endsWith('"');
+    const stripped = isQuote ? part.slice(1, -1).trim() : part;
+    if (!stripped) continue;
+    segments.push({
+      speaker: isQuote ? "Hero" : "Narrator",
+      text: addProsody(stripped, isQuote),
+    });
+  }
+
+  const hasHero = segments.some((s) => s.speaker === "Hero");
+  const hasNarrator = segments.some((s) => s.speaker === "Narrator");
+  return {
+    segments: segments.length > 0 ? segments : [{ speaker: "Narrator", text: addProsody(clean, false) }],
+    isMultiSpeaker: hasHero && hasNarrator && segments.length <= 8,
+  };
+}
 
 const ALLOWED_VOICES = new Set(["Kore", "Puck", "Fenrir", "Zephyr", "Charon"]);
 const ALLOWED_ARTWORK_KEYS = [
@@ -569,12 +634,15 @@ Requirements:
 
       const requestedVoice = typeof req.body?.voiceName === "string" ? req.body.voiceName : "Kore";
       const voiceName = ALLOWED_VOICES.has(requestedVoice) ? requestedVoice : "Kore";
+      const mood: "exciting" | "calm" = req.body?.mood === "calm" ? "calm" : "exciting";
       const style =
         typeof req.body?.style === "string" && req.body.style.trim()
-          ? req.body.style.trim().slice(0, 140)
-          : "Warm, expressive Indian bedtime storyteller speaking clearly and playfully to a bright 6-year-old boy";
+          ? req.body.style.trim().slice(0, 260)
+          : mood === "calm"
+            ? "Warm, affectionate Indian bedtime storyteller speaking softly with gentle pauses, rising warmth, and a soothing lullaby cadence for a sleepy 6-year-old."
+            : "Animated, joyful Indian kids' storyteller with playful pitch highs and lows, crisp dramatic pauses before surprises, warm chuckles, and excited superhero energy for a 6-year-old.";
 
-      const cacheKey = `${voiceName}::${text}`;
+      const cacheKey = `v2::${voiceName}::${mood}::${text}`;
       const cached = ttsCache.get(cacheKey);
       if (cached) {
         return res.json({
@@ -587,32 +655,92 @@ Requirements:
       let pending = ttsInFlight.get(cacheKey);
       if (!pending) {
         pending = (async () => {
-          const response = await ttsAi.models.generateContent({
-            model: "gemini-3.8-flash-lite-tts",
-            contents: [
-              {
-                role: "user",
-                parts: [
-                  {
-                    text,
-                    speechMetadata: {
-                      style,
+          const { segments, isMultiSpeaker } = buildExpressiveStoryScript(text, mood);
+          const heroVoice = voiceName === "Puck" ? "Fenrir" : "Puck";
+          let base64Audio: string | undefined;
+
+          try {
+            if (isMultiSpeaker) {
+              const interaction = await audioAi.interactions.create({
+                model: "gemini-3.8-flash-tts",
+                input: segments.map((seg) => ({
+                  type: "text" as const,
+                  text: `${seg.speaker}: ${seg.text}`,
+                  annotations: [
+                    {
+                      type: "speech_metadata" as const,
+                      speaker: seg.speaker,
+                      style:
+                        seg.speaker === "Hero"
+                          ? "Playful, upbeat, expressive big-brother hero voice (like Sheru Bhai) with big smile energy and crisp Indian English inflection."
+                          : style,
                     },
+                  ],
+                })),
+                response_format: { type: "audio" },
+                generation_config: {
+                  speech_config: {
+                    speakers: [
+                      { speaker: "Narrator", voice: voiceName },
+                      { speaker: "Hero", voice: heroVoice },
+                    ],
+                  },
+                },
+                store: false,
+              });
+              base64Audio = interaction.output_audio?.data;
+            } else {
+              const interaction = await audioAi.interactions.create({
+                model: "gemini-3.8-flash-tts",
+                input: [
+                  {
+                    type: "text",
+                    text: segments.map((s) => s.text).join(" "),
+                    annotations: [
+                      {
+                        type: "speech_metadata",
+                        style,
+                      },
+                    ],
                   },
                 ],
-              },
-            ],
-            config: {
-              responseModalities: ["AUDIO"],
-              speechConfig: {
-                voiceConfig: {
-                  prebuiltVoiceConfig: { voiceName },
+                response_format: { type: "audio" },
+                generation_config: {
+                  speech_config: [{ voice: voiceName }],
                 },
+                store: false,
+              });
+              base64Audio = interaction.output_audio?.data;
+            }
+          } catch (flashTtsErr) {
+            const msg = flashTtsErr instanceof Error ? flashTtsErr.message : String(flashTtsErr);
+            if (msg.includes("429") || msg.includes("RESOURCE_EXHAUSTED")) {
+              throw flashTtsErr;
+            }
+            // Fallback cleanly to high-efficiency lite TTS model if flagship multi-speaker hits a transient error
+            const fallbackInteraction = await audioAi.interactions.create({
+              model: "gemini-3.8-flash-lite-tts",
+              input: [
+                {
+                  type: "text",
+                  text,
+                  annotations: [
+                    {
+                      type: "speech_metadata",
+                      style,
+                    },
+                  ],
+                },
+              ],
+              response_format: { type: "audio" },
+              generation_config: {
+                speech_config: [{ voice: voiceName }],
               },
-            },
-          });
+              store: false,
+            });
+            base64Audio = fallbackInteraction.output_audio?.data;
+          }
 
-          const base64Audio = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
           if (!base64Audio) {
             throw new Error("Narrator did not return audio data.");
           }

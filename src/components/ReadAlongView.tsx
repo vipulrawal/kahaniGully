@@ -11,6 +11,7 @@ import {
   RotateCcw,
   Star,
   Volume2,
+  VolumeX,
 } from "lucide-react";
 import { personalizeText } from "../data/seedContent";
 import { useNarrator } from "../hooks/useNarrator";
@@ -90,11 +91,15 @@ export function ReadAlongView({
     if (!shouldAutoSpeakPage || !currentScene) return;
     setShouldAutoSpeakPage(false);
     soundEngine.playCue(currentScene.soundCue);
-    const style =
-      sceneIdx === activeStory.scenes.length - 1
-        ? "Calm, gentle, loving bedtime voice reading slowly word by word for a 6-year-old child"
-        : "Clear, warm, expressive Indian read-along teacher reading clearly so a 6-year-old can follow every word";
-    void narrator.speak(personalizedNarration, style);
+    const isFinalScene = sceneIdx === activeStory.scenes.length - 1;
+    const style = isFinalScene
+      ? "Warm, affectionate Indian bedtime storyteller speaking softly with gentle pauses and a soothing lullaby cadence for a sleepy 6-year-old."
+      : "Animated, joyful Indian kids' storyteller with big pitch smiles, natural breathing pauses before surprises, and exciting hero dialogue for a 6-year-old.";
+    void narrator.speak(personalizedNarration, {
+      style,
+      mood: isFinalScene ? "calm" : "exciting",
+      leadDelayMs: 240,
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sceneIdx, shouldAutoSpeakPage]);
 
@@ -132,11 +137,15 @@ export function ReadAlongView({
       return;
     }
     soundEngine.playCue(currentScene.soundCue);
-    const style =
-      sceneIdx === activeStory.scenes.length - 1
-        ? "Calm, gentle, loving bedtime voice reading slowly word by word for a 6-year-old child"
-        : "Clear, warm, expressive Indian read-along teacher reading clearly so a 6-year-old can follow every word";
-    void narrator.speak(personalizedNarration, style);
+    const isFinalScene = sceneIdx === activeStory.scenes.length - 1;
+    const style = isFinalScene
+      ? "Warm, affectionate Indian bedtime storyteller speaking softly with gentle pauses and a soothing lullaby cadence for a sleepy 6-year-old."
+      : "Animated, joyful Indian kids' storyteller with big pitch smiles, natural breathing pauses before surprises, and exciting hero dialogue for a 6-year-old.";
+    void narrator.speak(personalizedNarration, {
+      style,
+      mood: isFinalScene ? "calm" : "exciting",
+      leadDelayMs: 240,
+    });
   };
 
   const handleWordClick = (rawWord: string) => {
@@ -218,6 +227,24 @@ export function ReadAlongView({
             <Music className="w-3.5 h-3.5" />
             {grooveOn ? "Rhythm On" : "Add Rhythm"}
           </button>
+
+          {canUseAi && (
+            <button
+              type="button"
+              onClick={() => {
+                narrator.stop();
+                narrator.setUseBrowserVoice(!narrator.useBrowserVoice);
+              }}
+              className={`min-h-[42px] px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 border transition-colors whitespace-nowrap ${
+                !narrator.useBrowserVoice
+                  ? "bg-amber-50 dark:bg-amber-950/40 border-amber-400 text-amber-900 dark:text-amber-200"
+                  : "bg-white dark:bg-[#131B31] border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+              }`}
+            >
+              {narrator.useBrowserVoice ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+              {narrator.useBrowserVoice ? "Expressive Device Voice" : `AI Storyteller (${preferredVoice})`}
+            </button>
+          )}
         </div>
       </div>
 
@@ -240,8 +267,13 @@ export function ReadAlongView({
         {/* Large Karaoke Read-Along Page (7 cols) */}
         <div className="lg:col-span-7 rounded-3xl bg-white dark:bg-[#131B31] border border-slate-200 dark:border-slate-800 p-6 sm:p-8 flex flex-col justify-between gap-6">
           <div className="space-y-5">
-            <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-              <span>Tap any word to hear it clearly · Underlined words have Hinglish hints</span>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <span>
+                Tap any word to hear it · Voice:{" "}
+                <span className="font-semibold text-slate-700 dark:text-slate-200">
+                  {narrator.useBrowserVoice ? narrator.activeVoiceLabel : `AI ${preferredVoice}`}
+                </span>
+              </span>
               <span className="font-mono tabular-nums whitespace-nowrap">Words tapped: {tappedWordCount}</span>
             </div>
 

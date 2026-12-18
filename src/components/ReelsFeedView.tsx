@@ -105,11 +105,15 @@ export function ReelsFeedView({
     if (!shouldAutoSpeakScene || !currentScene || !currentStory) return;
     setShouldAutoSpeakScene(false);
     soundEngine.playCue(currentScene.soundCue);
-    const style =
-      sceneIdx === currentStory.scenes.length - 1
-        ? "Soothing, gentle, warm bedtime lullaby narrator speaking softly to a sleepy 6-year-old boy"
-        : "Lively, joyful, rhythmic Indian storyteller speaking clearly to a super-smart 6-year-old boy";
-    void narrator.speak(personalizedNarration, style);
+    const isFinalScene = sceneIdx === currentStory.scenes.length - 1;
+    const style = isFinalScene
+      ? "Warm, affectionate Indian bedtime storyteller speaking softly with gentle pauses and a soothing lullaby cadence for a sleepy 6-year-old."
+      : "Animated, joyful Indian kids' storyteller with playful pitch highs and lows, crisp dramatic pauses before surprises, and warm hero energy for a 6-year-old.";
+    void narrator.speak(personalizedNarration, {
+      style,
+      mood: isFinalScene ? "calm" : "exciting",
+      leadDelayMs: 240,
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sceneIdx, shouldAutoSpeakScene]);
 
@@ -151,11 +155,15 @@ export function ReelsFeedView({
       return;
     }
     soundEngine.playCue(currentScene.soundCue);
-    const style =
-      sceneIdx === currentStory.scenes.length - 1
-        ? "Soothing, gentle, warm bedtime lullaby narrator speaking softly to a sleepy 6-year-old boy"
-        : "Lively, joyful, rhythmic Indian storyteller speaking clearly to a super-smart 6-year-old boy";
-    void narrator.speak(personalizedNarration, style);
+    const isFinalScene = sceneIdx === currentStory.scenes.length - 1;
+    const style = isFinalScene
+      ? "Warm, affectionate Indian bedtime storyteller speaking softly with gentle pauses and a soothing lullaby cadence for a sleepy 6-year-old."
+      : "Animated, joyful Indian kids' storyteller with playful pitch highs and lows, crisp dramatic pauses before surprises, and warm hero energy for a 6-year-old.";
+    void narrator.speak(personalizedNarration, {
+      style,
+      mood: isFinalScene ? "calm" : "exciting",
+      leadDelayMs: 240,
+    });
   };
 
   const goScene = (nextIdx: number) => {
