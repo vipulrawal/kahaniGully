@@ -226,6 +226,16 @@ function KahaniGullyApp() {
     triggerCelebration(1, "Smart Learner Star!", `Finished watching "${reel.title}".`, "mini");
   };
 
+  const handleEarnSceneStar = (story: StoryItem, sceneTitle: string) => {
+    void awardStars(1, false);
+    triggerCelebration(
+      1,
+      "Sheru Bhai Star!",
+      `Completed "${sceneTitle}" in ${story.title}!`,
+      "mini"
+    );
+  };
+
   const handleStoryCreated = async (storyDraft: Omit<StoryItem, "id">): Promise<StoryItem> => {
     if (user) {
       const saved = await saveCustomStory(user.uid, storyDraft);
@@ -476,6 +486,7 @@ function KahaniGullyApp() {
               setActiveTab("readalong");
             }}
             onCompleteStory={handleCompleteStory}
+            onEarnSceneStar={handleEarnSceneStar}
             onCompleteVideoReel={handleCompleteVideoReel}
             onOpenStudio={() => setActiveTab("studio")}
           />
@@ -491,6 +502,7 @@ function KahaniGullyApp() {
             onSelectStory={selectStoryByObj}
             onChangeVoice={handleChangeVoice}
             onCompleteStory={handleCompleteStory}
+            onEarnSceneStar={handleEarnSceneStar}
           />
         )}
 

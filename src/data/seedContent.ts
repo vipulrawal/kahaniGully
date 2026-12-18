@@ -1,6 +1,21 @@
 import type { CuratedVideoReel, DailyHabits, FamilyProfile, QuizQuestion, StoryItem } from "../types/story";
 
 export const ARTWORK_MAP: Record<string, { src: string; alt: string; accent: string }> = {
+  sheru_bhai_thar: {
+    src: "/src/assets/images/story_sheru_bhai_thar_1797601853784.jpg",
+    alt: "Cool lion hero Sheru Bhai in sunglasses and red hoodie standing with a smiling Indian boy next to a red Mahindra Thar in mustard fields",
+    accent: "from-amber-900/80 via-slate-900/40 to-transparent",
+  },
+  sheru_bhai_vlog: {
+    src: "/src/assets/images/story_sheru_bhai_vlog_1797601855680.jpg",
+    alt: "Sheru Bhai and a happy six-year-old boy filming a joyful courtyard family vlog with a puppy and colorful dholak",
+    accent: "from-indigo-950/85 via-slate-900/45 to-transparent",
+  },
+  sheru_bhai_garage: {
+    src: "/src/assets/images/story_sheru_bhai_garage_1797601854525.jpg",
+    alt: "Sheru Bhai in cozy starry pajamas helping a smiling boy park toy SUVs neatly on a glowing bedroom shelf at bedtime",
+    accent: "from-indigo-950/90 via-slate-950/45 to-transparent",
+  },
   red_thar_patience: {
     src: "/src/assets/images/story_red_thar_patience_1797318350476.jpg",
     alt: "Six-year-old boy admiring a red off-road Thar on a sunlit Haryana lane with mustard fields",
@@ -48,7 +63,7 @@ export function getTodayDateKey(): string {
 export const DEFAULT_FAMILY_PROFILE: FamilyProfile = {
   childName: "Aarav",
   childAge: 6,
-  interests: ["Mahindra Thar & SUVs", "Haryanvi Dholak Beats", "Rally Cars"],
+  interests: ["Sheru Bhai & Turbo Thar", "Haryanvi Dholak Beats", "Family Vlogs & Cars"],
   bedtimeGoal: "9:00 PM",
   preferredVoice: "Kore",
   starsEarned: 12,
@@ -75,6 +90,408 @@ export function personalizeText(text: string, childName: string): string {
 
 export const FLAGSHIP_STORIES: StoryItem[] = [
   {
+    id: "seed-sheru-bhai-thar-rescue",
+    title: "Sheru Bhai & The Turbo Thar Rescue",
+    subtitle: "Help Sheru Bhai shift into 4x4 Low Gear, check mirrors, and rescue a muddy tractor!",
+    habitFocus: "Patience & Listening",
+    interest: "Sheru Bhai & Mahindra Thar",
+    moralSummary: "Even the coolest 4x4 hero slows down, checks safety first, and listens calmly.",
+    rhythmTempo: "upbeat",
+    artworkKey: "sheru_bhai_thar",
+    bedtimePledge: "Tomorrow I will stay cool like Sheru Bhai, buckle up first, and listen before rushing!",
+    scenes: [
+      {
+        sceneTitle: "1. Sheru Bhai's Red Hoodie Entry!",
+        narration:
+          "Vroom-vroom! Who pulled up outside {{CHILD}}'s gate in a roaring red 4x4 Thar? It is Sheru Bhai, wearing cool black sunglasses and his lucky red hoodie! Oye Champ, grinned Sheru Bhai, Chacha's tractor tyre is stuck near the mustard field. Ready to co-pilot?",
+        soundCue: "sheru_roar",
+        parentTalkPrompt: "Ask your child: What would you shout back if Sheru Bhai invited you into his red Thar?",
+        sceneAction: {
+          kind: "tap_boost",
+          character: "Sheru Bhai",
+          prompt: "Oye {{CHILD}}! Tap Sheru Bhai's Red Thar 3 times to fire up the 4x4 engine!",
+          buttonLabel: "Rev the Red Thar",
+          targetCount: 3,
+          soundCue: "car_rev",
+          successMessage: "GRRR-VROOM! Engine roaring — let's roll, co-pilot {{CHILD}}!",
+        },
+      },
+      {
+        sceneTitle: "2. The Golden Seatbelt Rule",
+        narration:
+          "{{CHILD}} hopped onto the tall seat, eager to zoom! Wait, captain, tapped Sheru Bhai gently on his sunglasses. Real Thar pros NEVER start the wheels until one super important safety clip goes CLICK! Plus, rushing on dusty lanes splashes mud everywhere.",
+        soundCue: "horn",
+        parentTalkPrompt: "Ask your child: What always goes CLICK before Sheru Bhai presses the accelerator?",
+        sceneAction: {
+          kind: "spot_clue",
+          character: "Sheru Bhai",
+          prompt: "Quick check! Click what every pro 4x4 driver locks FIRST before moving!",
+          buttonLabel: "Lock Safety Check",
+          soundCue: "chime",
+          successMessage: "CLICK-CLACK! Seatbelt locked tight — Sheru Bhai salutes you!",
+          options: [
+            {
+              label: "Click Seatbelt",
+              isCorrect: true,
+              hint: "Spot on!",
+            },
+            {
+              label: "Honk 10 Times",
+              isCorrect: false,
+              hint: "Whoa, noisy horns don't keep you safe in the seat! Try again!",
+            },
+            {
+              label: "Stand Up Inside",
+              isCorrect: false,
+              hint: "Careful! Standing up in a bumpy jeep is risky. Pick the safety strap!",
+            },
+          ],
+        },
+      },
+      {
+        sceneTitle: "3. Low-Gear Teamwork Rescue",
+        narration:
+          "At the mustard bend, Chacha's green tractor wobbled in thick mud. Instead of zooming wildly, Sheru Bhai asked {{CHILD}} to guide slowly! {{CHILD}} looked left, looked right, and spoke clearly on the walkie-talkie: Slow and steady, Sheru Bhai—pull straight now! Pop—out rolled the tractor!",
+        soundCue: "dholak",
+        parentTalkPrompt: "Ask your child: Why did clear calm instructions work better than shouting?",
+        sceneAction: {
+          kind: "say_phrase",
+          character: "Sheru Bhai",
+          prompt: "Grab the walkie-talkie and say the calm rescue command aloud to Sheru Bhai!",
+          buttonLabel: "I Said It Clear!",
+          phraseToSay: "Slow and steady, Sheru Bhai—pull straight now!",
+          soundCue: "sheru_roar",
+          successMessage: "ROAR! Tractor rescued cleanly — Shabash Captain {{CHILD}}!",
+        },
+      },
+      {
+        sceneTitle: "4. Sunset Cool-Down in Haryana",
+        narration:
+          "Chacha cheered and handed them sweet jaggery laddoos! As the golden sun dipped behind the sarso fields, Sheru Bhai parked the red Thar softly under the neem tree. Even mighty lions and turbo engines rest peacefully at night. Sweet dreams, little co-pilot.",
+        soundCue: "lullaby",
+        parentTalkPrompt: "Ask your child: What makes someone a true Sheru-style hero at home?",
+        sceneAction: {
+          kind: "tap_park",
+          character: "Sheru Bhai",
+          prompt: "Tap 3 times to cool down the Thar headlights and park for bedtime!",
+          buttonLabel: "Park & Rest Thar",
+          targetCount: 3,
+          soundCue: "lullaby",
+          successMessage: "Headlights dimmed! The Red Thar is tucked in safe for the night.",
+        },
+      },
+    ],
+    smartWords: [
+      {
+        word: "co-pilot",
+        phonics: "koh-py-luht",
+        meaning: "A smart partner sitting beside the driver who helps navigate safely.",
+        hinglishHint: "Driver ke saath baithne wala smart helper!",
+      },
+      {
+        word: "steady",
+        phonics: "sted-ee",
+        meaning: "Calm, balanced, and moving at a safe smooth speed.",
+        hinglishHint: "Aaram se, bina jhatke ke.",
+      },
+      {
+        word: "eager",
+        phonics: "ee-ger",
+        meaning: "Super excited and ready for something fun.",
+        hinglishHint: "Bahut zyada utsahit aur ready!",
+      },
+      {
+        word: "jaggery",
+        phonics: "jag-uh-ree",
+        meaning: "Traditional sweet golden gur enjoyed in Indian homes.",
+        hinglishHint: "Meetha desi gur!",
+      },
+    ],
+    choiceMission: {
+      question: "You are super excited to go out in the car, and Papa asks everyone to wait 2 minutes while Dadi puts on her shoes. What does Sheru Bhai's Co-Pilot do?",
+      options: [
+        {
+          text: "Buckle your own seatbelt first and wait cheerfully with a big smile for Dadi.",
+          outcome: "Shabash Sher! You stayed calm, helped Dadi feel welcome, and nailed the co-pilot test!",
+          isBestChoice: true,
+        },
+        {
+          text: "Keep pressing the car horn loudly and shout 'Hurry up!'",
+          outcome: "Oops! Sheru Bhai never honks at elders—patience is real 4x4 power!",
+          isBestChoice: false,
+        },
+      ],
+    },
+  },
+  {
+    id: "seed-sheru-bhai-vlog-studio",
+    title: "Sheru Bhai's Desi Family Vlog",
+    subtitle: "Film a cool veranda vlog with Sheru Bhai, puppy Oreo, and a Haryanvi dholak beat!",
+    habitFocus: "Communication & Taking Turns",
+    interest: "Vlogs, Puppies & Haryanvi Music",
+    moralSummary: "Great storytellers speak clearly, share the spotlight, and never interrupt others.",
+    rhythmTempo: "upbeat",
+    artworkKey: "sheru_bhai_vlog",
+    bedtimePledge: "Tomorrow I will speak clearly on my turn and listen politely when someone else is talking.",
+    scenes: [
+      {
+        sceneTitle: "1. Lights, Tripod, Dholak Beat!",
+        narration:
+          "Hey guys, welcome to our veranda vlog! laughed {{CHILD}} holding a shiny toy mic beside Sheru Bhai and fluffy puppy Oreo. Marigold garlands glowed under warm fairy lights! Before pressing record, Sheru Bhai tapped the colourful dholak—Dha-ge-na-ti—to give the vlog an awesome Haryanvi intro!",
+        soundCue: "dholak",
+        parentTalkPrompt: "Ask your child: How would you start a cheerful family vlog greeting?",
+        sceneAction: {
+          kind: "tap_boost",
+          character: "Sheru Bhai",
+          prompt: "Tap the Dholak 4 times to drop Sheru Bhai's catchy vlog intro beat!",
+          buttonLabel: "Beat the Dholak!",
+          targetCount: 4,
+          soundCue: "dholak",
+          successMessage: "DHA-GE-NA-TI! That veranda beat is going viral, {{CHILD}}!",
+        },
+      },
+      {
+        sceneTitle: "2. Oops! Everyone Talked at Once!",
+        narration:
+          "Action! As soon as the phone light blinked red, {{CHILD}} shouted about racing cars, Oreo barked, and Sheru Bhai tried explaining the rules—all at the exact same second! Wait, cut! chuckled Sheru Bhai. Even Oreo tilted his little golden head, completely puzzled by the noisy traffic jam of voices!",
+        soundCue: "horn",
+        parentTalkPrompt: "Ask your child: Why couldn't the vlog camera hear anyone clearly when everyone talked together?",
+        sceneAction: {
+          kind: "spot_clue",
+          character: "Sheru Bhai",
+          prompt: "Tap who got totally confused when everyone shouted at the same time!",
+          buttonLabel: "Spot the Clue",
+          soundCue: "camera_snap",
+          successMessage: "Woof! Puppy Oreo heard you clearly now — one voice at a time!",
+          options: [
+            {
+              label: "Puppy Oreo",
+              isCorrect: true,
+              hint: "Good eyes!",
+            },
+            {
+              label: "Marigold Flowers",
+              isCorrect: false,
+              hint: "Flowers don't have ears! Look at the furry friend beside Sheru Bhai!",
+            },
+            {
+              label: "Wooden Door",
+              isCorrect: false,
+              hint: "Not the door! Who tilted his cute golden ears?",
+            },
+          ],
+        },
+      },
+      {
+        sceneTitle: "3. Pass the Mic, Speak Clearly!",
+        narration:
+          "Sheru Bhai handed the golden mic to {{CHILD}} and showed three fingers: One topic, clear voice, warm smile! {{CHILD}} stood tall and said smoothly, Hello friends! Today I shared my toys and helped Maa set dinner! Instantly Sheru Bhai snapped a victory thumbs-up and Oreo wagged his tail!",
+        soundCue: "camera_snap",
+        parentTalkPrompt: "Let your child tell you ONE cool thing they did today like a real vlog host!",
+        sceneAction: {
+          kind: "say_phrase",
+          character: "Sheru Bhai",
+          prompt: "Your turn on camera! Say your super-clear vlog line to Sheru Bhai!",
+          buttonLabel: "Record My Line!",
+          phraseToSay: "Hello friends! Today I was kind and helped my family!",
+          soundCue: "camera_snap",
+          successMessage: "CLICK! Best vlog take ever — 100 out of 100!",
+        },
+      },
+      {
+        sceneTitle: "4. Pack the Tripod Before Bed",
+        narration:
+          "Ding! The wall clock chimed bedtime. Sheru Bhai switched off the phone camera right away—no endless scrolling tonight! Together they folded the little tripod, patted sleepy Oreo goodnight, and stretched happily. Real vlog stars recharge early so tomorrow brings brand-new stories.",
+        soundCue: "lullaby",
+        parentTalkPrompt: "Ask your child: Why do smart creators put the phone away on time instead of scrolling more videos?",
+        sceneAction: {
+          kind: "tap_park",
+          character: "Sheru Bhai",
+          prompt: "Tap 3 times to pack the camera tripod and tuck Oreo in for sleep!",
+          buttonLabel: "Pack Tripod & Rest",
+          targetCount: 3,
+          soundCue: "lullaby",
+          successMessage: "Camera packed! Oreo and Sheru Bhai wish you sweet dreams!",
+        },
+      },
+    ],
+    smartWords: [
+      {
+        word: "spotlight",
+        phonics: "spot-lyt",
+        meaning: "Giving someone friendly attention when it is their turn to speak.",
+        hinglishHint: "Jab kisi aur ki baari ho, unhe pyaar se sunna.",
+      },
+      {
+        word: "puzzled",
+        phonics: "puz-uhld",
+        meaning: "Confused and trying to figure out what is happening.",
+        hinglishHint: "Thoda hairaan ya confuse ho jaana.",
+      },
+      {
+        word: "intro",
+        phonics: "in-troh",
+        meaning: "A cheerful short beginning that welcomes everyone.",
+        hinglishHint: "Kisi story ya video ki mazedaar shuruaat.",
+      },
+      {
+        word: "veranda",
+        phonics: "vuh-ran-duh",
+        meaning: "A breezy covered porch at the front of an Indian home.",
+        hinglishHint: "Ghar ka khula baramda.",
+      },
+    ],
+    choiceMission: {
+      question: "Maa is telling Papa about her day at the dining table, and you just remembered a funny joke. What is the Sheru Vlog Star move?",
+      options: [
+        {
+          text: "Wait patiently until Maa finishes her sentence, then share your joke in a clear voice.",
+          outcome: "Super communicator! Sharing the mic makes everyone love listening to your stories!",
+          isBestChoice: true,
+        },
+        {
+          text: "Talk louder over Maa so everyone looks at you immediately.",
+          outcome: "Talking over someone makes a messy noise jam—great hosts take clean turns!",
+          isBestChoice: false,
+        },
+      ],
+    },
+  },
+  {
+    id: "seed-sheru-bhai-night-garage",
+    title: "Sheru Bhai's 9 PM Pit-Stop Garage",
+    subtitle: "Help Sheru Bhai in starry pajamas park all toy SUVs and polish sparkly teeth for sleep!",
+    habitFocus: "Bedtime Routine & Neatness",
+    interest: "Sheru Bhai, Toy Cars & Night Garage",
+    moralSummary: "A tidy room, clean teeth, and calm 9 PM sleep recharge your brain like a champion!",
+    rhythmTempo: "calm",
+    artworkKey: "sheru_bhai_garage",
+    bedtimePledge: "Tonight I will park my toys neatly, brush my teeth till they sparkle, and sleep happily!",
+    scenes: [
+      {
+        sceneTitle: "1. Pajama Pit-Stop Duty",
+        narration:
+          "Look at Sheru Bhai in cozy blue starry pajamas! Even a mighty lion knows 9 o'clock is Pit-Stop time in {{CHILD}}'s bedroom. Toy cars cannot sleep scattered on the carpet where someone might trip. Line them up nose-to-tail on the glowing wooden shelf!",
+        soundCue: "horn",
+        parentTalkPrompt: "Ask your child: How many toy cars or blocks are waiting to be parked in our room tonight?",
+        sceneAction: {
+          kind: "tap_park",
+          character: "Sheru Bhai",
+          prompt: "Tap 4 times to park the Red SUV, Blue Cruiser, Yellow Taxi & Mini Jeep!",
+          buttonLabel: "Park Toy SUV",
+          targetCount: 4,
+          soundCue: "chime",
+          successMessage: "All 4 SUVs parked straight as a parade! What a neat garage!",
+        },
+      },
+      {
+        sceneTitle: "2. Sparkly Headlights Time!",
+        narration:
+          "Next stop: the bathroom pit lane! Sheru Bhai smiled wide showing shiny white lion teeth. Before midnight dreams, race cars polish their headlights, and smart kids brush top teeth, bottom teeth, and tongue so zero sugar-bugs hitch a ride!",
+        soundCue: "brush_sparkle",
+        parentTalkPrompt: "Ask your child: Did we polish both our top and bottom 'headlights' tonight?",
+        sceneAction: {
+          kind: "tap_boost",
+          character: "Sheru Bhai",
+          prompt: "Tap 3 times to brush top teeth, bottom teeth, and tongue until they sparkle!",
+          buttonLabel: "Brush & Sparkle!",
+          targetCount: 3,
+          soundCue: "brush_sparkle",
+          successMessage: "BLING-BLING! Zero sugar-bugs left — minty fresh smile!",
+        },
+      },
+      {
+        sceneTitle: "3. Moonlit Window Wind-Down",
+        narration:
+          "Outside the carved wooden window, a silver crescent moon winked across the quiet street. Sheru Bhai pulled the patchwork quilt gently over {{CHILD}}'s shoulders. No more bright phone reels now—it is time to let the mind float like a soft cloud.",
+        soundCue: "lullaby",
+        parentTalkPrompt: "Take 3 slow lion-breaths together with your child right now.",
+        sceneAction: {
+          kind: "spot_clue",
+          character: "Sheru Bhai",
+          prompt: "Tap what helps your brain battery reach 100% overnight!",
+          buttonLabel: "Pick Brain Fuel",
+          soundCue: "lullaby",
+          successMessage: "100% Night Recharge! Peaceful sleep makes you super sharp tomorrow!",
+          options: [
+            {
+              label: "Cozy Quilt & Sleep",
+              isCorrect: true,
+              hint: "Sweet dreams!",
+            },
+            {
+              label: "More Phone Shorts",
+              isCorrect: false,
+              hint: "Bright screens trick your brain into staying awake! Pick what rests your eyes.",
+            },
+            {
+              label: "Jumping on Bed",
+              isCorrect: false,
+              hint: "Haha! Save jumps for the playground—pick the cozy sleep choice!",
+            },
+          ],
+        },
+      },
+      {
+        sceneTitle: "4. Goodnight Pledge with Sheru Bhai",
+        narration:
+          "One final gentle fist-bump with Sheru Bhai! The little bedroom lamp glowed warm amber while every toy car rested safely on the shelf. Sleep tight, {{CHILD}}—tomorrow brings brand-new roads, laughs, and adventures.",
+        soundCue: "lullaby",
+        parentTalkPrompt: "Give your child a warm bedtime hug and say tonight's pledge together!",
+        sceneAction: {
+          kind: "say_phrase",
+          character: "Sheru Bhai",
+          prompt: "Whisper tonight's champion pledge with Sheru Bhai before closing your eyes!",
+          buttonLabel: "Pledge Said!",
+          phraseToSay: "Goodnight Sheru Bhai, goodnight cars — I am ready to recharge!",
+          soundCue: "lullaby",
+          successMessage: "Goodnight Champ! Sweet dreams and +1 Sleep Star!",
+        },
+      },
+    ],
+    smartWords: [
+      {
+        word: "scattered",
+        phonics: "skat-erd",
+        meaning: "Spread messily all over the floor instead of neatly put away.",
+        hinglishHint: "Idhar-udhar bikhra hua.",
+      },
+      {
+        word: "patchwork",
+        phonics: "pach-wurk",
+        meaning: "A colourful cozy blanket stitched from happy fabric squares.",
+        hinglishHint: "Rang-birangi pyari razai.",
+      },
+      {
+        word: "recharge",
+        phonics: "ree-charj",
+        meaning: "Filling your body and brain with fresh morning energy.",
+        hinglishHint: "Nayi taakat aur energy bharna.",
+      },
+      {
+        word: "neat",
+        phonics: "neet",
+        meaning: "Clean, tidy, and nicely arranged in the right place.",
+        hinglishHint: "Saaf-suthra aur sahi jagah rakha hua.",
+      },
+    ],
+    choiceMission: {
+      question: "It is 9:00 PM and two toy cars are still lying near the doorway. Sheru Bhai asks for Pit-Stop help. What do you do?",
+      options: [
+        {
+          text: "Zip them neatly onto the shelf in 10 seconds so nobody steps on them!",
+          outcome: "Pit-Stop Boss! You kept everyone safe and earned a starry night!",
+          isBestChoice: true,
+        },
+        {
+          text: "Leave them on the floor and dive straight under the blanket.",
+          outcome: "Oops! Leaving cars on the floor can hurt someone's feet—10 seconds fixes it!",
+          isBestChoice: false,
+        },
+      ],
+    },
+  },
+  {
     id: "seed-red-thar-patience",
     title: "The Red Thar of Sarso Gully",
     subtitle: "Why the strongest 4x4 jeep in Haryana never rushes past a speed-breaker.",
@@ -91,6 +508,15 @@ export const FLAGSHIP_STORIES: StoryItem[] = [
           "Vroom-vroom! Chacha parked his shiny red Thar right outside {{CHILD}}'s house in Sarso Gully. Its big muddy tyres looked ready to climb a mountain! {{CHILD}} folded his hands, smiled wide, and shouted, Namaste Chacha, can we race to the mustard fields right now?",
         soundCue: "car_rev",
         parentTalkPrompt: "Ask your child: What was the polite greeting {{CHILD}} used first before asking for a ride?",
+        sceneAction: {
+          kind: "say_phrase",
+          character: "Chacha & Sheru",
+          prompt: "Greet Chacha politely just like {{CHILD}} before hopping into the red Thar!",
+          buttonLabel: "Greet Chacha!",
+          phraseToSay: "Namaste Chacha, please can we go for a ride?",
+          soundCue: "horn",
+          successMessage: "Namaste Champ! Chacha smiled ear to ear and opened the jeep door!",
+        },
       },
       {
         sceneTitle: "2. The Secret of Low Gear",
@@ -98,6 +524,15 @@ export const FLAGSHIP_STORIES: StoryItem[] = [
           "Chacha laughed and tapped the dashboard. Hold on, captain! First check the seatbelt click and wait for Maa to pack our water bottle. Even a mighty Thar shifts into slow gear over bumpy stones. Rushing breaks the bumper, but patience keeps the engine happy!",
         soundCue: "horn",
         parentTalkPrompt: "Ask your child: Why does a strong off-road jeep go slowly over bumpy roads instead of speeding?",
+        sceneAction: {
+          kind: "tap_boost",
+          character: "Thar Captain",
+          prompt: "Tap 3 times to shift the Red Thar into smooth Low Gear over the bumpy stones!",
+          buttonLabel: "Shift Low Gear",
+          targetCount: 3,
+          soundCue: "car_rev",
+          successMessage: "Smooth glide! Zero bumps, happy bumper, happy engine!",
+        },
       },
       {
         sceneTitle: "3. Listening Beats Guessing",
@@ -105,6 +540,19 @@ export const FLAGSHIP_STORIES: StoryItem[] = [
           "Click went the seatbelt! Ahead on the narrow lane, a puppy wandered near the mango tree. Because {{CHILD}} stayed calm and listened to Chacha's mirror check, they spotted the puppy early and gave a gentle wave. All the neighborhood kids cheered, Shabash!",
         soundCue: "dholak",
         parentTalkPrompt: "Ask your child: How did staying calm help keep the little puppy safe?",
+        sceneAction: {
+          kind: "spot_clue",
+          character: "Thar Captain",
+          prompt: "Check Chacha's side mirror! Tap what wandered safely near the mango tree!",
+          buttonLabel: "Spot on Lane",
+          soundCue: "chime",
+          successMessage: "Good eyes! Staying calm kept the little puppy 100% safe!",
+          options: [
+            { label: "Little Puppy", isCorrect: true, hint: "Well spotted!" },
+            { label: "Space Rocket", isCorrect: false, hint: "No rockets in Sarso Gully—check who wandered near the mango tree!" },
+            { label: "Snowman", isCorrect: false, hint: "Way too sunny in Haryana for snow! Look for a furry friend." },
+          ],
+        },
       },
       {
         sceneTitle: "4. Quiet Garage, Happy Stars",
@@ -112,6 +560,15 @@ export const FLAGSHIP_STORIES: StoryItem[] = [
           "As the golden sunset painted the mustard fields orange, the red Thar rolled softly back into the courtyard. {{CHILD}} whispered goodnight to the four big tyres. Tomorrow waits with fresh adventures, and tonight, a calm listener sleeps like a champion.",
         soundCue: "lullaby",
         parentTalkPrompt: "Ask your child: What is one thing you waited patiently for today?",
+        sceneAction: {
+          kind: "tap_park",
+          character: "Thar Captain",
+          prompt: "Tap 3 times to park the Red Thar safely in the evening courtyard!",
+          buttonLabel: "Park Red Thar",
+          targetCount: 3,
+          soundCue: "lullaby",
+          successMessage: "Parked neatly! Calm listeners sleep like true champions.",
+        },
       },
     ],
     smartWords: [
@@ -608,11 +1065,11 @@ export const DEFAULT_CURATED_REELS: CuratedVideoReel[] = [
 ];
 
 export const INTEREST_PRESETS = [
+  "Sheru Bhai & Turbo Thar",
+  "Family Vlog & Haryanvi Dholak",
   "Mahindra Thar & 4x4 SUVs",
-  "Haryanvi Dholak & Folk Beats",
   "Rally & Sports Cars",
   "Gully Cricket & Teamwork",
-  "Space Rockets & Trains",
   "Indian Grandparents & Village Life",
 ];
 
@@ -627,13 +1084,39 @@ export const HABIT_PRESETS = [
 ];
 
 export const STORY_STYLE_PRESETS = [
-  "Haryanvi dholak rhythm & desi car adventure",
+  "Sheru Bhai swag + Haryanvi dholak adventure",
   "Warm Indian middle-class neighborhood tale",
-  "Playful rhyming bedtime story",
+  "Playful family vlog style bedtime story",
   "Curious science-meets-cars mystery",
 ];
 
 export const DAILY_TRIVIA_BANK: QuizQuestion[] = [
+  {
+    id: "q-sheru-seatbelt",
+    category: "car_facts",
+    question: "Before Sheru Bhai puts his Red Thar in gear for a mustard-field rescue, what is his #1 rule?",
+    options: [
+      "Lock the seatbelt with a loud CLICK first",
+      "Honk the horn 20 times in the lane",
+      "Roll down every window and stand up",
+      "Drive as fast as possible over speed-breakers",
+    ],
+    correctIndex: 0,
+    funFact: "Shabash Sher! Seatbelt first, speed second — even Sheru Bhai never rolls without clicking in!",
+  },
+  {
+    id: "q-sheru-vlog-turns",
+    category: "moral_stories",
+    question: "In Sheru Bhai's Desi Family Vlog, why did puppy Oreo get confused?",
+    options: [
+      "Everyone talked loudly at the exact same time",
+      "The dholak started dancing by itself",
+      "The tripod flew into the clouds",
+      "Someone whispered too softly",
+    ],
+    correctIndex: 0,
+    funFact: "Passing the mic one person at a time makes every family vlog—and dinner chat—super clear!",
+  },
   {
     id: "q-car-4x4",
     category: "car_facts",

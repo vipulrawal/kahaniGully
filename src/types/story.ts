@@ -1,12 +1,41 @@
-export type SoundCueType = "car_rev" | "horn" | "dholak" | "chime" | "lullaby";
+export type SoundCueType =
+  | "car_rev"
+  | "horn"
+  | "dholak"
+  | "chime"
+  | "lullaby"
+  | "sheru_roar"
+  | "camera_snap"
+  | "brush_sparkle";
 export type RhythmTempo = "upbeat" | "bouncy" | "calm";
 export type VoiceName = "Kore" | "Puck" | "Fenrir" | "Zephyr";
+
+export type SceneActionKind = "tap_boost" | "spot_clue" | "say_phrase" | "tap_park";
+
+export interface SceneActionOption {
+  label: string;
+  isCorrect: boolean;
+  hint: string;
+}
+
+export interface SceneAction {
+  kind: SceneActionKind;
+  character: string;
+  prompt: string;
+  buttonLabel: string;
+  targetCount?: number;
+  phraseToSay?: string;
+  options?: SceneActionOption[];
+  soundCue: SoundCueType;
+  successMessage: string;
+}
 
 export interface StoryScene {
   sceneTitle: string;
   narration: string;
   soundCue: SoundCueType;
   parentTalkPrompt: string;
+  sceneAction?: SceneAction;
 }
 
 export interface SmartWord {

@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { motion } from "motion/react";
 import {
   BookOpen,
+  Camera,
   Car,
+  Cat,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
@@ -22,6 +24,7 @@ import { personalizeText } from "../data/seedContent";
 import { useNarrator } from "../hooks/useNarrator";
 import { soundEngine } from "../lib/soundEngine";
 import type { CuratedVideoReel, SmartWord, StoryItem, VoiceName } from "../types/story";
+import { SceneMissionBox } from "./SceneMissionBox";
 import { StoryImage } from "./StoryImage";
 
 interface ReelsFeedViewProps {
@@ -34,6 +37,7 @@ interface ReelsFeedViewProps {
   onSelectStoryIndex: (index: number) => void;
   onOpenReadAlong: (story: StoryItem) => void;
   onCompleteStory: (story: StoryItem, bonusStars?: number) => void;
+  onEarnSceneStar?: (story: StoryItem, sceneTitle: string) => void;
   onCompleteVideoReel: (reel: CuratedVideoReel) => void;
   onOpenStudio: () => void;
 }
@@ -48,6 +52,7 @@ export function ReelsFeedView({
   onSelectStoryIndex,
   onOpenReadAlong,
   onCompleteStory,
+  onEarnSceneStar,
   onCompleteVideoReel,
   onOpenStudio,
 }: ReelsFeedViewProps) {
@@ -57,6 +62,7 @@ export function ReelsFeedView({
   const [selectedWord, setSelectedWord] = useState<SmartWord | null>(null);
   const [selectedChoiceIdx, setSelectedChoiceIdx] = useState<number | null>(null);
   const [storyRewarded, setStoryRewarded] = useState<Record<string, boolean>>({});
+  const [completedSceneMissions, setCompletedSceneMissions] = useState<Record<string, boolean>>({});
   const [videoIdx, setVideoIdx] = useState(0);
   const [videoWatchedIds, setVideoWatchedIds] = useState<Record<string, boolean>>({});
 
@@ -201,6 +207,20 @@ export function ReelsFeedView({
   }, [currentStory]);
 
   const words = useMemo(() => personalizedNarration.split(/\s+/).filter(Boolean), [personalizedNarration]);
+
+  const currentMissionKey = currentStory ? `${currentStory.id}::${sceneIdx}` : "";
+  const isCurrentMissionDone = Boolean(currentMissionKey && completedSceneMissions[currentMissionKey]);
+  const completedMissionsCount = useMemo(() => {
+    if (!currentStory) return 0;
+    return currentStory.scenes.filter((_, idx) => completedSceneMissions[`${currentStory.id}::${idx}`]).length;
+  }, [currentStory, completedSceneMissions]);
+
+  const handleCompleteSceneMission = () => {
+    if (!currentStory || !currentScene || !currentMissionKey) return;
+    if (completedSceneMissions[currentMissionKey]) return;
+    setCompletedSceneMissions((prev) => ({ ...prev, [currentMissionKey]: true }));
+    onEarnSceneStar?.(currentStory, currentScene.sceneTitle);
+  };
 
   return (
     <section className="space-y-6">
@@ -382,6 +402,24 @@ export function ReelsFeedView({
 
                   <button
                     type="button"
+                    onClick={() => soundEngine.playCue("sheru_roar")}
+                    aria-label="Play Sheru Bhai roar"
+                    title="Sheru Bhai Roar!"
+                    className="min-w-[44px] min-h-[44px] rounded-xl bg-amber-500/25 hover:bg-amber-500/40 text-amber-200 flex items-center justify-center backdrop-blur-sm transition-colors"
+                  >
+                    <Cat className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => soundEngine.playCue("camera_snap")}
+                    aria-label="Play vlog camera snap sound"
+                    title="Vlog Snap!"
+                    className="min-w-[44px] min-h-[44px] rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center backdrop-blur-sm transition-colors"
+                  >
+                    <Camera className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => soundEngine.playCue("car_rev")}
                     aria-label="Play car vroom sound"
                     title="Car Vroom!"
@@ -416,6 +454,22 @@ export function ReelsFeedView({
                   </div>
                 )}
               </div>
+            </div>
+
+            {/* Interactive Tap Mission Card right below the Reel Player (thumb zone) */}
+            <div className="w-full max-w-[430px] mt-3">
+              <SceneMissionBox
+                compact
+                missionKey={currentMissionKey}
+                action={currentScene.sceneAction}
+                fallbackCue={currentScene.soundCue}
+                childName={childName}
+                isCompleted={isCurrentMissionDone}
+                hasNextScene={sceneIdx < currentStory.scenes.length - 1}
+                onComplete={handleCompleteSceneMission}
+                onNextScene={() => goScene(sceneIdx + 1)}
+                onSpeakPhrase={(phrase) => narrator.speakWord(phrase)}
+              />
             </div>
 
             {/* Native Audio Player Bar (always mounted so click-priming + volume/scrubber work reliably in iframes) */}
@@ -465,7 +519,10 @@ export function ReelsFeedView({
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="space-y-1">
                   <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                    {currentStory.habitFocus} · {currentStory.interest} · {currentStory.scenes.length} scenes
+                    {currentStory.habitFocus} · {currentStory.interest} ·{" "}
+                    <span className="font-mono tabular-nums">
+                      {completedMissionsCount}/{currentStory.scenes.length} tap missions
+                    </span>
                   </p>
                   <h2 className="text-xl sm:text-2xl font-display font-bold text-slate-900 dark:text-white">
                     {currentStory.title}

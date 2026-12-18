@@ -194,6 +194,9 @@ const ttsAi = new GoogleGenAI({
 
 const ALLOWED_VOICES = new Set(["Kore", "Puck", "Fenrir", "Zephyr", "Charon"]);
 const ALLOWED_ARTWORK_KEYS = [
+  "sheru_bhai_thar",
+  "sheru_bhai_vlog",
+  "sheru_bhai_garage",
   "red_thar_patience",
   "dholak_turbo_rhythm",
   "traffic_captain_manners",
@@ -204,6 +207,18 @@ const ALLOWED_ARTWORK_KEYS = [
 
 function pickArtworkKey(interest: string, habitFocus: string): string {
   const combined = `${interest} ${habitFocus}`.toLowerCase();
+  if (combined.includes("vlog") || combined.includes("camera") || combined.includes("video")) {
+    return "sheru_bhai_vlog";
+  }
+  if (
+    (combined.includes("sheru") || combined.includes("lion")) &&
+    (combined.includes("sleep") || combined.includes("bedtime") || combined.includes("brush") || combined.includes("garage"))
+  ) {
+    return "sheru_bhai_garage";
+  }
+  if (combined.includes("sheru") || combined.includes("lion")) {
+    return "sheru_bhai_thar";
+  }
   if (combined.includes("sleep") || combined.includes("bedtime") || combined.includes("brush")) {
     return "midnight_engine_bedtime";
   }
@@ -219,7 +234,7 @@ function pickArtworkKey(interest: string, habitFocus: string): string {
   if (combined.includes("honest") || combined.includes("truth") || combined.includes("listen") || combined.includes("anger")) {
     return "honest_mechanic_truth";
   }
-  return ALLOWED_ARTWORK_KEYS[0];
+  return "red_thar_patience";
 }
 
 async function startServer() {
@@ -284,8 +299,10 @@ Language Style: ${languageFlavor}
 
 Requirements:
 - Exactly 4 short, punchy scenes so the child stays hooked like a Shorts reel and winds down peacefully by Scene 4.
+- Feature fun hero characters like **Sheru Bhai** (cool, kind lion big-brother in sunglasses & red hoodie) whenever the theme mentions Sheru Bhai, lions, cars, or family vlogs!
 - Each scene's narration must be 35 to 55 words, written to be read aloud expressively. Use short crisp sentences, vivid Indian neighborhood details (veranda, mustard fields, steel tumblers, gully cricket, red SUV, dholak beats, Dadi/Papa/Maa), and musical cadence (like a playful Haryanvi beat or cheerful rhyme hook where it fits).
 - Scene 4 MUST feel calming and bedtime-ready so the child feels proud and sleepy.
+- EVERY scene MUST include an interactive "sceneAction" mini-mission so the child clicks/taps/spots/speaks along instead of passively watching! Mix kinds across the 4 scenes: "tap_boost" (with targetCount 3), "spot_clue" (with 3 short options, exactly 1 with isCorrect: true and playful hints on others), "say_phrase" (with phraseToSay), and "tap_park" for Scene 4 bedtime wind-down.
 - Include 4 "smartWords" that actually appear verbatim inside the scene narrations, with kid-friendly syllable phonics (e.g. "pa-tience"), simple English meaning, and a friendly Hinglish hint.
 - Include a 2-option "choiceMission" where the child chooses the wiser real-life response to a relatable moment from the story.
 - Include a short 1-sentence "bedtimePledge" the child can say aloud with Papa or Maa.`;
@@ -322,14 +339,46 @@ Requirements:
                     narration: { type: Type.STRING },
                     soundCue: {
                       type: Type.STRING,
-                      enum: ["car_rev", "horn", "dholak", "chime", "lullaby"],
+                      enum: ["car_rev", "horn", "dholak", "chime", "lullaby", "sheru_roar", "camera_snap", "brush_sparkle"],
                     },
                     parentTalkPrompt: {
                       type: Type.STRING,
                       description: "Short open-ended question parent can ask after this scene to build communication",
                     },
+                    sceneAction: {
+                      type: Type.OBJECT,
+                      properties: {
+                        kind: {
+                          type: Type.STRING,
+                          enum: ["tap_boost", "spot_clue", "say_phrase", "tap_park"],
+                        },
+                        character: { type: Type.STRING },
+                        prompt: { type: Type.STRING },
+                        buttonLabel: { type: Type.STRING },
+                        targetCount: { type: Type.INTEGER },
+                        phraseToSay: { type: Type.STRING },
+                        soundCue: {
+                          type: Type.STRING,
+                          enum: ["car_rev", "horn", "dholak", "chime", "lullaby", "sheru_roar", "camera_snap", "brush_sparkle"],
+                        },
+                        successMessage: { type: Type.STRING },
+                        options: {
+                          type: Type.ARRAY,
+                          items: {
+                            type: Type.OBJECT,
+                            properties: {
+                              label: { type: Type.STRING },
+                              isCorrect: { type: Type.BOOLEAN },
+                              hint: { type: Type.STRING },
+                            },
+                            required: ["label", "isCorrect", "hint"],
+                          },
+                        },
+                      },
+                      required: ["kind", "character", "prompt", "buttonLabel", "soundCue", "successMessage"],
+                    },
                   },
-                  required: ["sceneTitle", "narration", "soundCue", "parentTalkPrompt"],
+                  required: ["sceneTitle", "narration", "soundCue", "parentTalkPrompt", "sceneAction"],
                 },
               },
               smartWords: {

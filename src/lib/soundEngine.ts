@@ -181,6 +181,48 @@ class KahaniSoundEngine {
       return;
     }
 
+    if (cue === "sheru_roar") {
+      // Friendly playful lion roar + victorious chime
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(165, now);
+      osc.frequency.exponentialRampToValueAtTime(92, now + 0.36);
+
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(640, now);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.24, now + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.44);
+
+      this.playChimeNote(587.33, now + 0.2, 0.28, 0.12);
+      this.playChimeNote(783.99, now + 0.32, 0.36, 0.14);
+      return;
+    }
+
+    if (cue === "camera_snap") {
+      this.playDholakTa(now, 0.22);
+      this.playChimeNote(880, now + 0.08, 0.22, 0.13);
+      this.playChimeNote(1174.66, now + 0.16, 0.28, 0.12);
+      return;
+    }
+
+    if (cue === "brush_sparkle") {
+      const sparkleNotes = [659.25, 783.99, 987.77, 1318.51];
+      sparkleNotes.forEach((freq, idx) => {
+        this.playChimeNote(freq, now + idx * 0.065, 0.25, 0.13);
+      });
+      return;
+    }
+
     const chimeNotes = [523.25, 659.25, 783.99];
     chimeNotes.forEach((freq, idx) => {
       this.playChimeNote(freq, now + idx * 0.1, 0.38, 0.15);

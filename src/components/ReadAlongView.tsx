@@ -16,6 +16,7 @@ import { personalizeText } from "../data/seedContent";
 import { useNarrator } from "../hooks/useNarrator";
 import { soundEngine } from "../lib/soundEngine";
 import type { SmartWord, StoryItem, VoiceName } from "../types/story";
+import { SceneMissionBox } from "./SceneMissionBox";
 import { StoryImage } from "./StoryImage";
 
 interface ReadAlongViewProps {
@@ -27,6 +28,7 @@ interface ReadAlongViewProps {
   onSelectStory: (story: StoryItem) => void;
   onChangeVoice: (voice: VoiceName) => void;
   onCompleteStory: (story: StoryItem, bonusStars?: number) => void;
+  onEarnSceneStar?: (story: StoryItem, sceneTitle: string) => void;
 }
 
 const VOICE_OPTIONS: { id: VoiceName; label: string }[] = [
@@ -51,6 +53,7 @@ export function ReadAlongView({
   onSelectStory,
   onChangeVoice,
   onCompleteStory,
+  onEarnSceneStar,
 }: ReadAlongViewProps) {
   const [sceneIdx, setSceneIdx] = useState(0);
   const [playbackRate, setPlaybackRate] = useState(1.0);
@@ -58,6 +61,7 @@ export function ReadAlongView({
   const [selectedWord, setSelectedWord] = useState<SmartWord | null>(null);
   const [tappedWordCount, setTappedWordCount] = useState(0);
   const [pledgeDone, setPledgeDone] = useState(false);
+  const [completedSceneMissions, setCompletedSceneMissions] = useState<Record<string, boolean>>({});
   const [shouldAutoSpeakPage, setShouldAutoSpeakPage] = useState(false);
 
   const currentScene = activeStory.scenes[sceneIdx] ?? activeStory.scenes[0];
@@ -288,6 +292,28 @@ export function ReadAlongView({
                   Hear Word
                 </button>
               </div>
+            )}
+
+            {currentScene && (
+              <SceneMissionBox
+                missionKey={`${activeStory.id}::${sceneIdx}`}
+                action={currentScene.sceneAction}
+                fallbackCue={currentScene.soundCue}
+                childName={childName}
+                isCompleted={Boolean(completedSceneMissions[`${activeStory.id}::${sceneIdx}`])}
+                hasNextScene={sceneIdx < activeStory.scenes.length - 1}
+                onComplete={() => {
+                  const key = `${activeStory.id}::${sceneIdx}`;
+                  if (completedSceneMissions[key]) return;
+                  setCompletedSceneMissions((prev) => ({ ...prev, [key]: true }));
+                  onEarnSceneStar?.(activeStory, currentScene.sceneTitle);
+                }}
+                onNextScene={() => {
+                  narrator.stop();
+                  setSceneIdx((p) => Math.min(activeStory.scenes.length - 1, p + 1));
+                }}
+                onSpeakPhrase={(phrase) => narrator.speakWord(phrase)}
+              />
             )}
 
             {/* Parent Conversation Box */}
